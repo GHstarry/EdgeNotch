@@ -1,0 +1,282 @@
+<Window x:Class="EdgeNotch.Notch.NotchWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:conv="clr-namespace:EdgeNotch.Common"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ShowInTaskbar="False"
+        Topmost="True"
+        ResizeMode="NoResize"
+        SizeToContent="Manual"
+        Focusable="False"
+        UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Ideal">
+
+    <Window.Resources>
+        <conv:NullToVisibilityConverter x:Key="NullToVis"/>
+        <conv:InverseBoolToVisibilityConverter x:Key="InvBoolToVis"/>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+
+        <SolidColorBrush x:Key="IslandBg" Color="#F0131316"/>
+        <SolidColorBrush x:Key="Fg" Color="#FFFFFFFF"/>
+        <SolidColorBrush x:Key="Subtle" Color="#FF9AA0A6"/>
+        <SolidColorBrush x:Key="Accent" Color="#FF5AAAFF"/>
+        <FontFamily x:Key="Glyphs">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+
+        <!-- Round icon button for transport / toggles -->
+        <Style x:Key="IconButton" TargetType="Button">
+            <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontFamily" Value="{StaticResource Glyphs}"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="Width" Value="32"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="16">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="#22FFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="#33FFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="PresetButton" TargetType="Button" BasedOn="{StaticResource IconButton}">
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Width" Value="34"/>
+            <Setter Property="Height" Value="24"/>
+            <Setter Property="Foreground" Value="{StaticResource Subtle}"/>
+        </Style>
+
+        <!-- Slim slider -->
+        <Style x:Key="SlimSlider" TargetType="Slider">
+            <Setter Property="Minimum" Value="0"/>
+            <Setter Property="Maximum" Value="100"/>
+            <Setter Property="IsMoveToPointEnabled" Value="True"/>
+            <Setter Property="Height" Value="18"/>
+        </Style>
+    </Window.Resources>
+
+    <!-- Root is click-through where there is no element (null background). -->
+    <Grid Background="{x:Null}">
+        <!-- CornerRadius and Height are set from settings in ApplySizing(); flush against the
+             top edge the top corners are square, so it reads as a notch rather than a pill. -->
+        <Border x:Name="Island"
+                VerticalAlignment="Top" HorizontalAlignment="Center"
+                Background="{StaticResource IslandBg}"
+                CornerRadius="0,0,20,20"
+                Width="200" Height="34"
+                SnapsToDevicePixels="True">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="24" ShadowDepth="0" Opacity="0.55" Color="#000000"/>
+            </Border.Effect>
+
+            <!-- Clipped so the expanded contents don't spill out of a slim collapsed sliver,
+                 either at rest or part-way through the drop-down animation. -->
+            <Grid ClipToBounds="True">
+                <!-- ===== Collapsed pill ===== -->
+                <Grid x:Name="CollapsedPanel" Margin="14,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock Grid.Column="0" FontFamily="{StaticResource Glyphs}" FontSize="12"
+                               Foreground="{StaticResource Accent}" VerticalAlignment="Center"
+                               Text="&#xE8D6;"
+                               Visibility="{Binding HasMedia, Converter={StaticResource BoolToVis}}"/>
+
+                    <TextBlock Grid.Column="1" Text="{Binding TimeText}" Foreground="{StaticResource Fg}"
+                               FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               Visibility="{Binding ShowClockBattery, Converter={StaticResource BoolToVis}}"/>
+
+                    <TextBlock Grid.Column="2" Text="{Binding BatteryText}" Foreground="{StaticResource Subtle}"
+                               FontSize="11" VerticalAlignment="Center"
+                               Visibility="{Binding ShowClockBattery, Converter={StaticResource BoolToVis}}"/>
+                </Grid>
+
+                <!-- ===== Expanded panel ===== -->
+                <Grid x:Name="ExpandedPanel" Margin="16,12" Opacity="0" IsHitTestVisible="False">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Media row -->
+                    <Grid Grid.Row="0" Visibility="{Binding ShowMedia, Converter={StaticResource BoolToVis}}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <Border Grid.Column="0" Width="46" Height="46" CornerRadius="10" Background="#22FFFFFF"
+                                VerticalAlignment="Center">
+                            <Grid>
+                                <TextBlock FontFamily="{StaticResource Glyphs}" FontSize="20" Text="&#xE8D6;"
+                                           Foreground="{StaticResource Subtle}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <Border CornerRadius="10" ClipToBounds="True"
+                                        Visibility="{Binding Thumbnail, Converter={StaticResource NullToVis}}">
+                                    <Image Source="{Binding Thumbnail}" Stretch="UniformToFill"/>
+                                </Border>
+                            </Grid>
+                        </Border>
+
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0">
+                            <TextBlock Text="{Binding MediaTitle}" Foreground="{StaticResource Fg}"
+                                       FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="{Binding MediaArtist}" Foreground="{StaticResource Subtle}"
+                                       FontSize="11" TextTrimming="CharacterEllipsis"/>
+                            <ProgressBar Height="3" Margin="0,6,0,0" Minimum="0" Maximum="100"
+                                         Value="{Binding MediaProgress, Mode=OneWay}" Background="#22FFFFFF"
+                                         Foreground="{StaticResource Accent}" BorderThickness="0"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Style="{StaticResource IconButton}" Content="&#xE892;"
+                                    Command="{Binding PreviousCommand}" ToolTip="Previous"/>
+                            <Button Style="{StaticResource IconButton}" Content="{Binding PlayGlyph}"
+                                    Command="{Binding PlayPauseCommand}" ToolTip="Play / Pause"/>
+                            <Button Style="{StaticResource IconButton}" Content="&#xE893;"
+                                    Command="{Binding NextCommand}" ToolTip="Next"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Clock + battery row -->
+                    <Grid Grid.Row="1" Margin="0,10,0,6"
+                          Visibility="{Binding ShowClockBattery, Converter={StaticResource BoolToVis}}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding TimeText}" Foreground="{StaticResource Fg}"
+                                       FontSize="22" FontWeight="SemiBold"/>
+                            <TextBlock Text="{Binding DateText}" Foreground="{StaticResource Subtle}"
+                                       FontSize="12" VerticalAlignment="Bottom" Margin="10,0,0,3"/>
+                        </StackPanel>
+                        <Border Grid.Column="1" CornerRadius="8" Background="#1AFFFFFF" Padding="8,3"
+                                VerticalAlignment="Center">
+                            <TextBlock Text="{Binding BatteryText}" Foreground="{StaticResource Fg}" FontSize="12"/>
+                        </Border>
+                    </Grid>
+
+                    <!-- Widgets row -->
+                    <Grid Grid.Row="2" Margin="0,4,0,0"
+                          Visibility="{Binding ShowWidgets, Converter={StaticResource BoolToVis}}">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Volume -->
+                        <Grid Grid.Row="0" Margin="0,2"
+                              Visibility="{Binding VolumeSupported, Converter={StaticResource BoolToVis}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="30"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Button Grid.Column="0" Style="{StaticResource IconButton}" Width="26" Height="26"
+                                    Content="{Binding MuteGlyph}" Command="{Binding ToggleMuteCommand}" ToolTip="Mute"/>
+                            <Slider Grid.Column="1" Style="{StaticResource SlimSlider}" Margin="6,0,0,0"
+                                    Value="{Binding Volume, Mode=TwoWay}"/>
+                        </Grid>
+
+                        <!-- Brightness -->
+                        <Grid Grid.Row="1" Margin="0,2"
+                              Visibility="{Binding BrightnessSupported, Converter={StaticResource BoolToVis}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="30"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" FontFamily="{StaticResource Glyphs}" Text="&#xE706;"
+                                       Foreground="{StaticResource Subtle}" FontSize="15"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <Slider Grid.Column="1" Style="{StaticResource SlimSlider}" Margin="6,0,0,0"
+                                    Value="{Binding Brightness, Mode=TwoWay}"/>
+                        </Grid>
+
+                        <!-- Timer + clipboard -->
+                        <Grid Grid.Row="2" Margin="0,4,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <TextBlock Grid.Column="0" Text="{Binding TimerDisplay}" Foreground="{StaticResource Fg}"
+                                       FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" Width="48"/>
+
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Style="{StaticResource PresetButton}" Content="5m"
+                                        Command="{Binding StartTimerPresetCommand}" CommandParameter="5"/>
+                                <Button Style="{StaticResource PresetButton}" Content="15m"
+                                        Command="{Binding StartTimerPresetCommand}" CommandParameter="15"/>
+                                <Button Style="{StaticResource PresetButton}" Content="25m"
+                                        Command="{Binding StartTimerPresetCommand}" CommandParameter="25"/>
+                                <Button Style="{StaticResource IconButton}" Width="26" Height="26"
+                                        Content="{Binding TimerGlyph}" Command="{Binding ToggleTimerCommand}" ToolTip="Start / Pause"/>
+                                <Button Style="{StaticResource IconButton}" Width="26" Height="26"
+                                        Content="&#xE72C;" Command="{Binding ResetTimerCommand}" ToolTip="Reset"/>
+                            </StackPanel>
+
+                            <ToggleButton Grid.Column="2" x:Name="ClipToggle"
+                                          IsChecked="{Binding ClipboardOpen, Mode=TwoWay}"
+                                          Visibility="{Binding ShowClipboard, Converter={StaticResource BoolToVis}}"
+                                          Cursor="Hand" Background="Transparent" BorderThickness="0"
+                                          Foreground="{StaticResource Fg}" FontFamily="{StaticResource Glyphs}"
+                                          Content="&#xE77F;" Width="26" Height="26" ToolTip="Clipboard history"/>
+                        </Grid>
+                    </Grid>
+                </Grid>
+
+                <!-- Clipboard history popup -->
+                <Popup x:Name="ClipPopup" PlacementTarget="{Binding ElementName=ClipToggle}" Placement="Bottom"
+                       IsOpen="{Binding ClipboardOpen}" AllowsTransparency="True" StaysOpen="True"
+                       HorizontalOffset="-180" VerticalOffset="6">
+                    <Border Background="{StaticResource IslandBg}" CornerRadius="12" Padding="6" Width="260"
+                            MaxHeight="220">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="20" ShadowDepth="0" Opacity="0.5" Color="#000000"/>
+                        </Border.Effect>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{Binding ClipboardHistory}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button HorizontalContentAlignment="Left"
+                                                Command="{Binding DataContext.CopyClipCommand,
+                                                          RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding}"
+                                                Background="Transparent" BorderThickness="0" Padding="8,6"
+                                                Foreground="{StaticResource Fg}" Cursor="Hand">
+                                            <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis"
+                                                       MaxWidth="230" FontSize="12"/>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Border>
+                </Popup>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

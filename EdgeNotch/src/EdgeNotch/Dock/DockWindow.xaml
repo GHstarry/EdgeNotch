@@ -1,0 +1,408 @@
+<Window x:Class="EdgeNotch.Dock.DockWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ShowInTaskbar="False"
+        Topmost="True"
+        ResizeMode="NoResize"
+        SizeToContent="Manual"
+        Focusable="False"
+        UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Ideal">
+
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+
+        <SolidColorBrush x:Key="PillBg" Color="#F0131316"/>
+        <SolidColorBrush x:Key="Fg" Color="#FFFFFFFF"/>
+        <SolidColorBrush x:Key="Subtle" Color="#FF9AA0A6"/>
+        <SolidColorBrush x:Key="Accent" Color="#FF5AAAFF"/>
+        <FontFamily x:Key="Glyphs">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+
+        <!-- Round icon button, matching the notch's transport buttons. -->
+        <Style x:Key="IconButton" TargetType="Button">
+            <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontFamily" Value="{StaticResource Glyphs}"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="Width" Value="34"/>
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="17">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="#22FFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="#33FFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Like IconButton but sized for a short text label (the language code). -->
+        <Style x:Key="TextButton" TargetType="Button" BasedOn="{StaticResource IconButton}">
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Width" Value="36"/>
+        </Style>
+
+        <!-- Widget pill segment: a toggle that opens its card. -->
+        <Style x:Key="WidgetToggle" TargetType="ToggleButton">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="8,0"/>
+            <Setter Property="Margin" Value="2,0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="bd" Background="{TemplateBinding Background}"
+                                CornerRadius="12" Padding="{TemplateBinding Padding}"
+                                VerticalAlignment="Stretch">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="#1FFFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="#2EFFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- CJK glyph button (あ / 中 / 英). The font list covers the Japanese and Chinese
+             faces explicitly rather than relying on fallback, so the shapes stay correct. -->
+        <Style x:Key="CjkButton" TargetType="Button" BasedOn="{StaticResource IconButton}">
+            <Setter Property="FontFamily" Value="Yu Gothic UI, Microsoft YaHei UI, Malgun Gothic, Segoe UI"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="Width" Value="32"/>
+        </Style>
+
+        <!-- App icon button for the centre pill, with a running-state indicator underneath. -->
+        <Style x:Key="AppButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Width" Value="42"/>
+            <Setter Property="Height" Value="42"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="10"/>
+
+                            <Grid Margin="5,4,5,6">
+                                <!-- Placeholder only while the icon is still being extracted;
+                                     left visible it would tint every transparent icon grey. -->
+                                <Border CornerRadius="6">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="#20FFFFFF"/>
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Icon}" Value="{x:Null}">
+                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                </Border>
+                                <Image Source="{Binding Icon}" Stretch="Uniform"
+                                       RenderOptions.BitmapScalingMode="HighQuality"/>
+                            </Grid>
+
+                            <Border Height="3" Width="14" CornerRadius="2"
+                                    VerticalAlignment="Bottom" HorizontalAlignment="Center"
+                                    Background="{StaticResource Accent}"
+                                    Visibility="{Binding IsRunning, Converter={StaticResource BoolToVis}}"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="#22FFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="#33FFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Glass pill: translucent vertical gradient with a light rim that's brightest along
+             the top edge, so it reads as lit glass sitting over the wallpaper. -->
+        <Style x:Key="Pill" TargetType="Border">
+            <Setter Property="VerticalAlignment" Value="Bottom"/>
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Background">
+                <Setter.Value>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Color="#D32A2A31" Offset="0"/>
+                        <GradientStop Color="#DE1B1B21" Offset="0.55"/>
+                        <GradientStop Color="#E6101014" Offset="1"/>
+                    </LinearGradientBrush>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="BorderBrush">
+                <Setter.Value>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Color="#45FFFFFF" Offset="0"/>
+                        <GradientStop Color="#14FFFFFF" Offset="0.45"/>
+                        <GradientStop Color="#0AFFFFFF" Offset="1"/>
+                    </LinearGradientBrush>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Effect">
+                <Setter.Value>
+                    <DropShadowEffect BlurRadius="16" ShadowDepth="2" Direction="270"
+                                      Opacity="0.5" Color="#000000"/>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Popup card the widget pills open into. -->
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="Padding" Value="14"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="#26FFFFFF"/>
+            <Setter Property="Background">
+                <Setter.Value>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Color="#F52A2A31" Offset="0"/>
+                        <GradientStop Color="#F8141419" Offset="1"/>
+                    </LinearGradientBrush>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Effect">
+                <Setter.Value>
+                    <DropShadowEffect BlurRadius="22" ShadowDepth="3" Direction="270"
+                                      Opacity="0.55" Color="#000000"/>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <!-- Null background: the gaps between pills are click-through. -->
+    <Grid Background="{x:Null}">
+        <Border x:Name="LeftPill" Style="{StaticResource Pill}" HorizontalAlignment="Left"
+                Visibility="{Binding ShowLeftPill, Converter={StaticResource BoolToVis}}">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0">
+
+                <!-- Weather: read-only, with the conditions and place in the tooltip. -->
+                <Border Padding="8,0" Margin="2,0" VerticalAlignment="Stretch"
+                        Background="Transparent" ToolTip="{Binding WeatherDetail}"
+                        Visibility="{Binding ShowWeather, Converter={StaticResource BoolToVis}}">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Path Data="{Binding WeatherIcon}" Stroke="{StaticResource Fg}"
+                              StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                              Width="19" Height="19" Stretch="Uniform" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding WeatherTemp}" Foreground="{StaticResource Fg}"
+                                   FontSize="12" FontWeight="SemiBold" Margin="5,0,0,0"
+                                   VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- System monitor -->
+                <ToggleButton x:Name="MonitorToggle" Style="{StaticResource WidgetToggle}"
+                              IsChecked="{Binding MonitorOpen, Mode=TwoWay}"
+                              ToolTip="System monitor"
+                              Visibility="{Binding ShowMonitor, Converter={StaticResource BoolToVis}}">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock FontFamily="{StaticResource Glyphs}" Text="&#xE950;" FontSize="14"
+                                   Foreground="{StaticResource Subtle}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding CpuText}" Foreground="{StaticResource Fg}" FontSize="11"
+                                   FontWeight="SemiBold" Width="30" TextAlignment="Right"
+                                   VerticalAlignment="Center" Margin="3,0,0,0"/>
+                        <TextBlock FontFamily="{StaticResource Glyphs}" Text="&#xE964;" FontSize="14"
+                                   Foreground="{StaticResource Subtle}" VerticalAlignment="Center" Margin="7,0,0,0"/>
+                        <TextBlock Text="{Binding MemText}" Foreground="{StaticResource Fg}" FontSize="11"
+                                   FontWeight="SemiBold" Width="30" TextAlignment="Right"
+                                   VerticalAlignment="Center" Margin="3,0,0,0"/>
+                    </StackPanel>
+                </ToggleButton>
+
+                <!-- Clipboard -->
+                <ToggleButton x:Name="ClipToggle" Style="{StaticResource WidgetToggle}"
+                              IsChecked="{Binding ClipboardOpen, Mode=TwoWay}"
+                              ToolTip="Clipboard history"
+                              Visibility="{Binding ShowClipboard, Converter={StaticResource BoolToVis}}">
+                    <TextBlock FontFamily="{StaticResource Glyphs}" Text="&#xE77F;" FontSize="15"
+                               Foreground="{StaticResource Fg}" VerticalAlignment="Center"/>
+                </ToggleButton>
+            </StackPanel>
+        </Border>
+
+        <!-- ===== Widget cards ===== -->
+        <Popup PlacementTarget="{Binding ElementName=MonitorToggle}" Placement="Top"
+               IsOpen="{Binding MonitorOpen}" AllowsTransparency="True" StaysOpen="False"
+               VerticalOffset="-10" HorizontalOffset="-6" PopupAnimation="Fade">
+            <Border Style="{StaticResource Card}" Width="260">
+                <StackPanel>
+                    <TextBlock Text="System" Foreground="{StaticResource Subtle}" FontSize="11"
+                               FontWeight="SemiBold" Margin="0,0,0,10"/>
+
+                    <Grid Margin="0,0,0,4">
+                        <TextBlock Text="CPU" Foreground="{StaticResource Fg}" FontSize="12"/>
+                        <TextBlock Text="{Binding CpuText}" Foreground="{StaticResource Subtle}"
+                                   FontSize="12" HorizontalAlignment="Right"/>
+                    </Grid>
+                    <ProgressBar Height="4" Minimum="0" Maximum="100"
+                                 Value="{Binding CpuPercent, Mode=OneWay}"
+                                 Background="#1AFFFFFF" Foreground="{StaticResource Accent}"
+                                 BorderThickness="0" Margin="0,0,0,12"/>
+
+                    <Grid Margin="0,0,0,4">
+                        <TextBlock Text="Memory" Foreground="{StaticResource Fg}" FontSize="12"/>
+                        <TextBlock Text="{Binding MemText}" Foreground="{StaticResource Subtle}"
+                                   FontSize="12" HorizontalAlignment="Right"/>
+                    </Grid>
+                    <ProgressBar Height="4" Minimum="0" Maximum="100"
+                                 Value="{Binding MemPercent, Mode=OneWay}"
+                                 Background="#1AFFFFFF" Foreground="{StaticResource Accent}"
+                                 BorderThickness="0" Margin="0,0,0,3"/>
+                    <TextBlock Text="{Binding MemDetail}" Foreground="{StaticResource Subtle}"
+                               FontSize="10" Margin="0,0,0,12"/>
+
+                    <TextBlock Text="Network" Foreground="{StaticResource Fg}" FontSize="12"/>
+                    <TextBlock Text="{Binding NetDetail}" Foreground="{StaticResource Subtle}"
+                               FontSize="10" Margin="0,2,0,12"/>
+
+                    <TextBlock Text="Disk" Foreground="{StaticResource Fg}" FontSize="12"/>
+                    <TextBlock Text="{Binding DiskDetail}" Foreground="{StaticResource Subtle}"
+                               FontSize="10" Margin="0,2,0,0"/>
+                </StackPanel>
+            </Border>
+        </Popup>
+
+        <Popup PlacementTarget="{Binding ElementName=ClipToggle}" Placement="Top"
+               IsOpen="{Binding ClipboardOpen}" AllowsTransparency="True" StaysOpen="False"
+               VerticalOffset="-10" HorizontalOffset="-6" PopupAnimation="Fade">
+            <Border Style="{StaticResource Card}" Width="300" MaxHeight="280">
+                <StackPanel>
+                    <TextBlock Text="Clipboard" Foreground="{StaticResource Subtle}" FontSize="11"
+                               FontWeight="SemiBold" Margin="0,0,0,8"/>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="230">
+                        <ItemsControl ItemsSource="{Binding ClipboardHistory}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button HorizontalContentAlignment="Left" Cursor="Hand"
+                                            Background="Transparent" BorderThickness="0" Padding="8,6"
+                                            Foreground="{StaticResource Fg}"
+                                            Command="{Binding DataContext.CopyClipCommand,
+                                                      RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding}">
+                                        <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis"
+                                                   MaxWidth="256" FontSize="12"/>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </StackPanel>
+            </Border>
+        </Popup>
+        <Border x:Name="CenterPill" Style="{StaticResource Pill}" HorizontalAlignment="Center" MinWidth="120">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0">
+                <Button Style="{StaticResource IconButton}" Content="&#xE80A;"
+                        Command="{Binding StartCommand}" ToolTip="Start"/>
+                <Button Style="{StaticResource IconButton}" Content="&#xE721;"
+                        Command="{Binding SearchCommand}" ToolTip="Search"/>
+                <Button Style="{StaticResource IconButton}" Content="&#xE7C4;"
+                        Command="{Binding TaskViewCommand}" ToolTip="Task view"/>
+                <Button Style="{StaticResource IconButton}" Content="&#xF246;"
+                        Command="{Binding WidgetsCommand}" ToolTip="Widgets"
+                        Visibility="{Binding ShowWidgetsButton, Converter={StaticResource BoolToVis}}"/>
+
+                <Border Width="1" Margin="6,10" Background="#1FFFFFFF"/>
+
+                <ItemsControl x:Name="AppsItems" ItemsSource="{Binding CenterItems}"
+                              VerticalAlignment="Center"
+                              PreviewMouseLeftButtonDown="Apps_PreviewMouseLeftButtonDown"
+                              PreviewMouseMove="Apps_PreviewMouseMove"
+                              PreviewMouseLeftButtonUp="Apps_PreviewMouseLeftButtonUp">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Style="{StaticResource AppButton}"
+                                    ToolTip="{Binding Title}"
+                                    Command="{Binding DataContext.ActivateItemCommand,
+                                              RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                    CommandParameter="{Binding}"/>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+        <Border x:Name="RightPill" Style="{StaticResource Pill}" HorizontalAlignment="Right"
+                Visibility="{Binding ShowRightPill, Converter={StaticResource BoolToVis}}">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,6,0">
+                <!-- Chevron first, mirroring where Windows puts it in the real tray. -->
+                <Button Style="{StaticResource IconButton}" Content="&#xE70E;" FontSize="13"
+                        Command="{Binding TrayOverflowCommand}"
+                        ToolTip="Show hidden icons (opens the Windows tray)"/>
+
+                <Button Style="{StaticResource IconButton}" Content="&#xEA8F;"
+                        Command="{Binding NotificationsCommand}" ToolTip="Notifications"/>
+
+                <!-- Input language, same ENG/JPN indicator the real taskbar shows. -->
+                <Button Style="{StaticResource TextButton}" Content="{Binding LanguageText}"
+                        Command="{Binding SwitchLanguageCommand}"
+                        ToolTip="{Binding LanguageTooltip}"
+                        Visibility="{Binding ShowLanguage, Converter={StaticResource BoolToVis}}"/>
+
+                <!-- IME conversion mode: 中/英 for pinyin, あ/ア/A for Japanese. -->
+                <Button Style="{StaticResource CjkButton}" Content="{Binding ImeText}"
+                        Command="{Binding ToggleImeCommand}"
+                        ToolTip="{Binding ImeTooltip}"
+                        Visibility="{Binding ShowIme, Converter={StaticResource BoolToVis}}"/>
+
+                <Button Style="{StaticResource IconButton}" Content="{Binding NetworkGlyph}"
+                        Command="{Binding QuickSettingsCommand}" ToolTip="{Binding NetworkTooltip}"/>
+
+                <Button Style="{StaticResource IconButton}" Content="{Binding VolumeGlyph}"
+                        Command="{Binding ToggleMuteCommand}" ToolTip="Mute / unmute"
+                        Visibility="{Binding VolumeSupported, Converter={StaticResource BoolToVis}}"/>
+
+                <Button Style="{StaticResource IconButton}" Content="&#xE713;"
+                        Command="{Binding QuickSettingsCommand}" ToolTip="Quick settings"/>
+
+                <TextBlock Text="{Binding BatteryText}" Foreground="{StaticResource Subtle}"
+                           FontSize="12" VerticalAlignment="Center" Margin="2,0,10,0"/>
+
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{Binding TimeText}" Foreground="{StaticResource Fg}"
+                               FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                    <TextBlock Text="{Binding DateText}" Foreground="{StaticResource Subtle}"
+                               FontSize="10" HorizontalAlignment="Right"/>
+                </StackPanel>
+
+                <!-- Show desktop, mirroring the sliver at the far end of the real taskbar. -->
+                <Button Style="{StaticResource IconButton}" Width="22" FontSize="13"
+                        Content="&#xE7F4;" Margin="6,0,0,0"
+                        Command="{Binding ShowDesktopCommand}" ToolTip="Show desktop"/>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>
