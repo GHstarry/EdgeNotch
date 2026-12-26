@@ -1,192 +1,864 @@
 <Window x:Class="EdgeNotch.Settings.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="EdgeNotch Settings" Width="440" Height="640"
+        Title="EdgeNotch Settings" Width="820" Height="600"
+        MinWidth="720" MinHeight="480"
         WindowStartupLocation="CenterScreen"
-        ResizeMode="CanMinimize"
-        Background="#1B1B1F" Foreground="#FFFFFF"
-        FontFamily="Segoe UI" FontSize="13">
+        Background="{DynamicResource SettingsBg}" Foreground="{DynamicResource Fg}"
+        FontFamily="Segoe UI" FontSize="13" UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Ideal">
+
     <Window.Resources>
-        <Style TargetType="CheckBox">
-            <Setter Property="Margin" Value="0,5"/>
-            <Setter Property="Foreground" Value="#FFFFFF"/>
+
+        <!-- ================= Text ================= -->
+        <Style TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+        </Style>
+
+        <Style x:Key="PageTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="22"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+
+        <Style x:Key="PageSub" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="{DynamicResource Subtle}"/>
+            <Setter Property="Margin" Value="0,3,0,0"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+
+        <Style x:Key="GroupLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{DynamicResource Subtle}"/>
+            <Setter Property="Margin" Value="4,18,0,7"/>
+        </Style>
+
+        <Style x:Key="RowLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+
+        <Style x:Key="Hint" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Foreground" Value="{DynamicResource Subtle}"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Margin" Value="0,2,0,0"/>
+        </Style>
+
+        <!-- ================= Card =================
+             Settings sit in cards rather than one long column, so related rows read as a
+             group and the eye has somewhere to rest between them. -->
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource Overlay1}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource CardRim}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Padding" Value="16,12"/>
+        </Style>
+
+        <Style x:Key="Divider" TargetType="Border">
+            <Setter Property="Height" Value="1"/>
+            <Setter Property="Background" Value="{DynamicResource Overlay2}"/>
+            <Setter Property="Margin" Value="0,11"/>
+        </Style>
+
+        <!-- ================= Nav rail ================= -->
+        <Style x:Key="NavItem" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="{DynamicResource Subtle}"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="8,1"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="bd" CornerRadius="8" Padding="12,9" Background="Transparent">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="3"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Border x:Name="pip" Grid.Column="0" Width="3" CornerRadius="2"
+                                        Background="{DynamicResource Accent}" Visibility="Hidden"/>
+                                <ContentPresenter Grid.Column="1" Margin="11,0,0,0"
+                                                  VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource Overlay2}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource Overlay3}"/>
+                                <Setter TargetName="pip" Property="Visibility" Value="Visible"/>
+                                <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ================= Switch =================
+             A pill switch rather than a tick box: these all take effect the instant they
+             change, and a switch says that better than a checkbox does. -->
+        <Style x:Key="Switch" TargetType="CheckBox">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="HorizontalAlignment" Value="Right"/>
             <EventSetter Event="Checked" Handler="Setting_Changed"/>
             <EventSetter Event="Unchecked" Handler="Setting_Changed"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <Border x:Name="track" Width="40" Height="22" CornerRadius="11"
+                                Background="{DynamicResource Overlay3}"
+                                BorderBrush="{DynamicResource Overlay4}" BorderThickness="1">
+                            <Ellipse x:Name="knob" Width="15" Height="15" Margin="3,0,0,0"
+                                     HorizontalAlignment="Left" VerticalAlignment="Center"
+                                     Fill="{DynamicResource Subtle}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="track" Property="Background" Value="{DynamicResource Accent}"/>
+                                <Setter TargetName="track" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                                <Setter TargetName="knob" Property="HorizontalAlignment" Value="Right"/>
+                                <Setter TargetName="knob" Property="Margin" Value="0,0,3,0"/>
+                                <Setter TargetName="knob" Property="Fill" Value="#FFFFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="knob" Property="Width" Value="17"/>
+                                <Setter TargetName="knob" Property="Height" Value="17"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
-        <Style TargetType="ComboBox">
+
+        <!-- Compact tick box, for the multi-select monitor lists -->
+        <Style x:Key="Tick" TargetType="CheckBox">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Margin" Value="0,3"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <StackPanel Orientation="Horizontal" Background="Transparent">
+                            <Border x:Name="box" Width="17" Height="17" CornerRadius="5"
+                                    Background="{DynamicResource Overlay2}"
+                                    BorderBrush="{DynamicResource Overlay4}" BorderThickness="1"
+                                    VerticalAlignment="Center">
+                                <TextBlock x:Name="mark" Text="&#xE73E;" FontSize="9" Foreground="#FFFFFFFF"
+                                           FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Visibility="Collapsed"/>
+                            </Border>
+                            <ContentPresenter Margin="9,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="box" Property="Background" Value="{DynamicResource Accent}"/>
+                                <Setter TargetName="box" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                                <Setter TargetName="mark" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="box" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ================= Buttons ================= -->
+        <Style x:Key="Btn" TargetType="Button">
+            <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="14,7"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" CornerRadius="7" Padding="{TemplateBinding Padding}"
+                                Background="{DynamicResource Overlay2}"
+                                BorderBrush="{DynamicResource Overlay4}" BorderThickness="1">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource Overlay3}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource Overlay4}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="BtnPrimary" TargetType="Button" BasedOn="{StaticResource Btn}">
+            <Setter Property="Foreground" Value="#FFFFFFFF"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" CornerRadius="7" Padding="{TemplateBinding Padding}"
+                                Background="{DynamicResource Accent}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Opacity" Value="0.88"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="bd" Property="Opacity" Value="0.75"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ================= TextBox ================= -->
+        <Style x:Key="Field" TargetType="TextBox">
+            <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+            <Setter Property="CaretBrush" Value="{DynamicResource Fg}"/>
+            <Setter Property="SelectionBrush" Value="{DynamicResource Accent}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="bd" CornerRadius="7" Padding="9,6"
+                                Background="{DynamicResource Overlay2}"
+                                BorderBrush="{DynamicResource Overlay4}" BorderThickness="1">
+                            <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ================= ComboBox ================= -->
+        <Style x:Key="ComboItem" TargetType="ComboBoxItem">
+            <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+            <Setter Property="Padding" Value="10,7"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border x:Name="bd" Background="Transparent" CornerRadius="6"
+                                Padding="{TemplateBinding Padding}" Margin="3,1">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource Overlay3}"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource Accent}"/>
+                                <Setter Property="Foreground" Value="#FFFFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="Combo" TargetType="ComboBox">
+            <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="ItemContainerStyle" Value="{StaticResource ComboItem}"/>
             <EventSetter Event="SelectionChanged" Handler="Setting_Changed"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <ToggleButton x:Name="Toggle" Focusable="False" ClickMode="Press"
+                                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay,
+                                                      RelativeSource={RelativeSource TemplatedParent}}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border x:Name="bd" CornerRadius="7"
+                                                Background="{DynamicResource Overlay2}"
+                                                BorderBrush="{DynamicResource Overlay4}" BorderThickness="1">
+                                            <TextBlock Text="&#xE70D;" FontSize="9"
+                                                       FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                                       Foreground="{DynamicResource Subtle}"
+                                                       HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                       Margin="0,0,11,0"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="bd" Property="BorderBrush"
+                                                        Value="{DynamicResource Accent}"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+
+                            <ContentPresenter Content="{TemplateBinding SelectionBoxItem}"
+                                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                              Margin="11,0,30,0" VerticalAlignment="Center"
+                                              IsHitTestVisible="False"/>
+
+                            <Popup x:Name="PART_Popup" Placement="Bottom" AllowsTransparency="True"
+                                   Focusable="False" PopupAnimation="Fade"
+                                   IsOpen="{TemplateBinding IsDropDownOpen}">
+                                <Border Background="{DynamicResource SettingsBg}"
+                                        BorderBrush="{DynamicResource CardRim}" BorderThickness="1"
+                                        CornerRadius="9" Padding="2" Margin="0,4,0,0"
+                                        MinWidth="{Binding ActualWidth,
+                                                   RelativeSource={RelativeSource TemplatedParent}}"
+                                        MaxHeight="300">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                        <ItemsPresenter/>
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
-        <Style TargetType="TextBlock">
-            <Setter Property="Foreground" Value="#FFFFFF"/>
+
+        <!-- ================= Slider ================= -->
+        <Style x:Key="SliderBtn" TargetType="RepeatButton">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="IsTabStop" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RepeatButton">
+                        <Border Background="Transparent"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
-        <Style x:Key="Section" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="14"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Foreground" Value="#5AAAFF"/>
-            <Setter Property="Margin" Value="0,14,0,6"/>
+
+        <Style x:Key="Slim" TargetType="Slider">
+            <Setter Property="Height" Value="20"/>
+            <Setter Property="IsMoveToPointEnabled" Value="True"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Slider">
+                        <Grid Background="Transparent">
+                            <Border Height="4" CornerRadius="2" VerticalAlignment="Center"
+                                    Background="{DynamicResource Overlay3}"/>
+                            <Track x:Name="PART_Track" Orientation="Horizontal">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Command="Slider.DecreaseLarge" Focusable="False" IsTabStop="False">
+                                        <RepeatButton.Template>
+                                            <ControlTemplate TargetType="RepeatButton">
+                                                <Border Height="4" CornerRadius="2" VerticalAlignment="Center"
+                                                        Background="{DynamicResource Accent}"/>
+                                            </ControlTemplate>
+                                        </RepeatButton.Template>
+                                    </RepeatButton>
+                                </Track.DecreaseRepeatButton>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Style="{StaticResource SliderBtn}" Command="Slider.IncreaseLarge"/>
+                                </Track.IncreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb>
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Grid Width="20" Height="20" Background="Transparent">
+                                                    <Ellipse x:Name="k" Width="13" Height="13"
+                                                             Fill="{DynamicResource Fg}"/>
+                                                </Grid>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="k" Property="Width" Value="16"/>
+                                                        <Setter TargetName="k" Property="Height" Value="16"/>
+                                                    </Trigger>
+                                                    <Trigger Property="IsDragging" Value="True">
+                                                        <Setter TargetName="k" Property="Fill"
+                                                                Value="{DynamicResource Accent}"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Shared by the four "which monitors" pickers -->
+        <Style x:Key="MonitorList" TargetType="ItemsControl">
+            <Setter Property="ItemTemplate">
+                <Setter.Value>
+                    <DataTemplate>
+                        <CheckBox Style="{StaticResource Tick}" Content="{Binding Label}"
+                                  IsChecked="{Binding Selected, Mode=TwoWay}"
+                                  Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+                    </DataTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="Swatch" TargetType="Button">
+            <Setter Property="Width" Value="26"/>
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="Margin" Value="0,0,7,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" CornerRadius="13" Background="{TemplateBinding Background}"
+                                BorderBrush="{DynamicResource Overlay4}" BorderThickness="1"/>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource Fg}"/>
+                                <Setter TargetName="bd" Property="BorderThickness" Value="2"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
     </Window.Resources>
 
-    <Grid Margin="18">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
-        </Grid.RowDefinitions>
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="196"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
 
-        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto">
-            <StackPanel>
-                <TextBlock Style="{StaticResource Section}" Text="General"/>
-                <CheckBox x:Name="ChkStartup" Content="Run at Windows startup"/>
-                <CheckBox x:Name="ChkShowNotch" Content="Show the notch"/>
-                <CheckBox x:Name="Chk24h" Content="Use 24-hour clock"/>
-
-                <TextBlock Style="{StaticResource Section}" Text="Notch modules"/>
-                <CheckBox x:Name="ChkMedia" Content="Media controls"/>
-                <CheckBox x:Name="ChkClock" Content="Clock &amp; date"/>
-                <CheckBox x:Name="ChkWidgets" Content="Widgets (volume, brightness, timer)"/>
-                <CheckBox x:Name="ChkClipboard" Content="Clipboard history widget"/>
-                <StackPanel Orientation="Horizontal" Margin="22,2,0,0">
-                    <TextBlock Text="History size:" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                    <TextBox x:Name="TxtClipMax" Width="50" TextChanged="Setting_Changed"/>
-                </StackPanel>
-                <CheckBox x:Name="ChkFileShelf" Content="File shelf (drag files onto the notch)"/>
-                <StackPanel Orientation="Horizontal" Margin="22,2,0,0">
-                    <TextBlock Text="Shelf size:" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                    <TextBox x:Name="TxtShelfMax" Width="50" TextChanged="Setting_Changed"/>
-                </StackPanel>
-                <TextBlock Margin="22,2,0,0" Foreground="#9AA0A6" TextWrapping="Wrap" FontSize="11"
-                           Text="Click a chip to open it, drag it back out to copy it elsewhere, or use the trash button to send the file to the Recycle Bin without going to find it. The X button only takes it off the shelf."/>
-
-                <TextBlock Style="{StaticResource Section}" Text="Placement"/>
-                <StackPanel Orientation="Horizontal" Margin="0,2">
-                    <TextBlock Text="Monitor:" Width="110" VerticalAlignment="Center"/>
-                    <ComboBox x:Name="CmbMonitor" Width="250"/>
-                </StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,6">
-                    <TextBlock Text="Expand when:" Width="110" VerticalAlignment="Center"/>
-                    <ComboBox x:Name="CmbNotchTrigger" Width="250"/>
-                </StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,2">
-                    <TextBlock Text="Idle height (px):" Width="110" VerticalAlignment="Center"/>
-                    <Slider x:Name="SldCollapsedHeight" Width="200" Minimum="4" Maximum="48"
-                            IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center"
-                            ValueChanged="Tint_Changed"/>
-                    <TextBlock Text="{Binding Value, ElementName=SldCollapsedHeight, StringFormat=N0}"
-                               Width="30" Margin="8,0,0,0" VerticalAlignment="Center"/>
-                </StackPanel>
-                <TextBlock Margin="0,2,0,0" Foreground="#9AA0A6" TextWrapping="Wrap" FontSize="11"
-                           Text="Drag the notch anywhere by its background; bring it near the top edge and it merges into it, square-cornered and flush. Under 24px of idle height the clock is hidden, leaving a bare tab that drops down on hover or click."/>
-                <Button x:Name="BtnResetNotch" Content="Re-centre the notch at the top" Width="210" Height="28"
-                        HorizontalAlignment="Left" Margin="0,6,0,0" Click="ResetNotchPosition_Click"/>
-                <StackPanel Orientation="Horizontal" Margin="0,6">
-                    <TextBlock Text="Top offset (px):" Width="110" VerticalAlignment="Center"/>
-                    <Slider x:Name="SldTopOffset" Width="200" Minimum="0" Maximum="60"
-                            IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center"
-                            ValueChanged="Tint_Changed"/>
-                    <TextBlock Text="{Binding Value, ElementName=SldTopOffset, StringFormat=N0}"
-                               Width="30" Margin="8,0,0,0" VerticalAlignment="Center"/>
+        <!-- ===================== Nav rail ===================== -->
+        <Border Grid.Column="0" Background="{DynamicResource Overlay1}">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Margin="20,22,20,18">
+                    <TextBlock Text="EdgeNotch" FontSize="17" FontWeight="SemiBold"/>
+                    <TextBlock Text="Settings" FontSize="11" Foreground="{DynamicResource Subtle}"/>
                 </StackPanel>
 
-                <TextBlock Style="{StaticResource Section}" Text="Dock (replacement taskbar)"/>
-                <CheckBox x:Name="ChkShowDock" Content="Show the dock"/>
-                <CheckBox x:Name="ChkDockAutoHide" Content="Auto-hide the Windows taskbar while the dock is on"/>
-                <CheckBox x:Name="ChkDockHideOnReveal" Content="Hide the dock while the Windows taskbar is showing"/>
-                <CheckBox x:Name="ChkDockPins" Content="Show pinned apps"/>
-                <TextBlock Text="Pinned apps on" Foreground="#9AA0A6" FontSize="11" Margin="22,2,0,2"/>
-                <ItemsControl x:Name="LstPinMonitors" Margin="22,0,0,4">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <CheckBox Content="{Binding Label}" IsChecked="{Binding Selected, Mode=TwoWay}"/>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <CheckBox x:Name="ChkDockRunning" Content="Show running windows"/>
-                <TextBlock Text="Widgets" Foreground="#9AA0A6" FontSize="11" Margin="0,8,0,2"/>
-                <CheckBox x:Name="ChkDockMonitor" Content="System monitor (CPU, memory, network, disk)"/>
-                <CheckBox x:Name="ChkDockClipboard" Content="Clipboard history"/>
-                <CheckBox x:Name="ChkDockWeather" Content="Weather (sends a web request; locates you by IP)"/>
-                <TextBlock Text="Widgets pill (weather, system, clipboard) on"
-                           Foreground="#9AA0A6" FontSize="11" Margin="0,8,0,2"/>
-                <ItemsControl x:Name="LstWidgetPillMonitors" Margin="22,0,0,4">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <CheckBox Content="{Binding Label}" IsChecked="{Binding Selected, Mode=TwoWay}"/>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                <TextBlock DockPanel.Dock="Bottom" Margin="20,0,20,18" FontSize="10"
+                           Foreground="{DynamicResource Subtle}" TextWrapping="Wrap"
+                           Text="Everything here applies the moment you change it."/>
 
-                <TextBlock Text="Tray pill (clock, volume, network) on"
-                           Foreground="#9AA0A6" FontSize="11" Margin="0,4,0,2"/>
-                <ItemsControl x:Name="LstTrayPillMonitors" Margin="22,0,0,4">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <CheckBox Content="{Binding Label}" IsChecked="{Binding Selected, Mode=TwoWay}"/>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-
-                <TextBlock Text="Show the dock on" Foreground="#9AA0A6" FontSize="11" Margin="0,8,0,2"/>
-                <ItemsControl x:Name="LstDockMonitors" Margin="0,0,0,2">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <CheckBox Content="{Binding Label}" IsChecked="{Binding Selected, Mode=TwoWay}"/>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <CheckBox x:Name="ChkDockPerMonitorApps"
-                          Content="Only show apps that are on that monitor"/>
-                <TextBlock Margin="0,6,0,0" Foreground="#9AA0A6" TextWrapping="Wrap" FontSize="11"
-                           Text="The Windows taskbar is only auto-hidden, never removed -- push the mouse to the bottom edge to get it back, including its tray icons and right-click menus, which the dock doesn't reproduce. Store-app pins (Copilot, Store) aren't in the folder Windows keeps .lnk pins in, so they appear in the dock only while running. Windows' own Settings page may show a stale auto-hide checkbox until reopened."/>
-                <Button x:Name="BtnRestoreTaskbar" Content="Restore Windows taskbar" Width="190" Height="28"
-                        HorizontalAlignment="Left" Margin="0,8,0,0" Click="RestoreTaskbar_Click"/>
-
-                <TextBlock Style="{StaticResource Section}" Text="Taskbar appearance"/>
-                <StackPanel Orientation="Horizontal" Margin="0,2">
-                    <TextBlock Text="Mode:" Width="110" VerticalAlignment="Center"/>
-                    <ComboBox x:Name="CmbTaskbarMode" Width="250"/>
+                <StackPanel>
+                    <RadioButton x:Name="NavGeneral" Style="{StaticResource NavItem}" Tag="General"
+                                 Content="General" GroupName="nav" IsChecked="True" Checked="Nav_Checked"/>
+                    <RadioButton x:Name="NavNotch" Style="{StaticResource NavItem}" Tag="Notch"
+                                 Content="Notch" GroupName="nav" Checked="Nav_Checked"/>
+                    <RadioButton x:Name="NavDock" Style="{StaticResource NavItem}" Tag="Dock"
+                                 Content="Dock" GroupName="nav" Checked="Nav_Checked"/>
+                    <RadioButton x:Name="NavAppearance" Style="{StaticResource NavItem}" Tag="Appearance"
+                                 Content="Appearance" GroupName="nav" Checked="Nav_Checked"/>
                 </StackPanel>
+            </DockPanel>
+        </Border>
 
-                <Grid Margin="0,10,0,0">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0">
-                        <StackPanel Orientation="Horizontal" Margin="0,2">
-                            <TextBlock Text="Tint alpha" Width="70" VerticalAlignment="Center"/>
-                            <Slider x:Name="SldA" Width="230" Minimum="0" Maximum="255" ValueChanged="Tint_Changed"/>
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,2">
-                            <TextBlock Text="Red" Width="70" VerticalAlignment="Center"/>
-                            <Slider x:Name="SldR" Width="230" Minimum="0" Maximum="255" ValueChanged="Tint_Changed"/>
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,2">
-                            <TextBlock Text="Green" Width="70" VerticalAlignment="Center"/>
-                            <Slider x:Name="SldG" Width="230" Minimum="0" Maximum="255" ValueChanged="Tint_Changed"/>
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,2">
-                            <TextBlock Text="Blue" Width="70" VerticalAlignment="Center"/>
-                            <Slider x:Name="SldB" Width="230" Minimum="0" Maximum="255" ValueChanged="Tint_Changed"/>
-                        </StackPanel>
+        <!-- ===================== Content ===================== -->
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" Padding="28,24,28,10">
+                <Grid>
+
+                    <!-- ============ General ============ -->
+                    <StackPanel x:Name="PageGeneral">
+                        <TextBlock Style="{StaticResource PageTitle}" Text="General"/>
+                        <TextBlock Style="{StaticResource PageSub}"
+                                   Text="Startup, what is shown, and how the clock reads."/>
+
+                        <TextBlock Style="{StaticResource GroupLabel}" Text="STARTUP"/>
+                        <Border Style="{StaticResource Card}">
+                            <Grid>
+                                <TextBlock Style="{StaticResource RowLabel}" Text="Run at Windows startup"/>
+                                <CheckBox x:Name="ChkStartup" Style="{StaticResource Switch}"/>
+                            </Grid>
+                        </Border>
+
+                        <TextBlock Style="{StaticResource GroupLabel}" Text="SURFACES"/>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <Grid>
+                                    <TextBlock Style="{StaticResource RowLabel}" Text="Show the notch"/>
+                                    <CheckBox x:Name="ChkShowNotch" Style="{StaticResource Switch}"/>
+                                </Grid>
+                                <Border Style="{StaticResource Divider}"/>
+                                <Grid>
+                                    <TextBlock Style="{StaticResource RowLabel}" Text="Show the dock"/>
+                                    <CheckBox x:Name="ChkShowDock" Style="{StaticResource Switch}"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Style="{StaticResource GroupLabel}" Text="CLOCK"/>
+                        <Border Style="{StaticResource Card}">
+                            <Grid>
+                                <TextBlock Style="{StaticResource RowLabel}" Text="Use a 24-hour clock"/>
+                                <CheckBox x:Name="Chk24h" Style="{StaticResource Switch}"/>
+                            </Grid>
+                        </Border>
                     </StackPanel>
-                    <Border Grid.Column="1" Width="54" Height="54" CornerRadius="8" Margin="12,0,0,0"
-                            BorderBrush="#444" BorderThickness="1">
-                        <Border.Background>
-                            <SolidColorBrush x:Name="PreviewBrush" Color="#6E121216"/>
-                        </Border.Background>
-                    </Border>
+
+                    <!-- ============ Notch ============ -->
+                    <StackPanel x:Name="PageNotch" Visibility="Collapsed">
+                        <TextBlock Style="{StaticResource PageTitle}" Text="Notch"/>
+                        <TextBlock Style="{StaticResource PageSub}"
+                                   Text="What the notch carries, where it lives, and how it opens."/>
+
+                        <TextBlock Style="{StaticResource GroupLabel}" Text="MODULES"/>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <Grid>
+                                    <TextBlock Style="{StaticResource RowLabel}" Text="Media controls"/>
+                                    <CheckBox x:Name="ChkMedia" Style="{StaticResource Switch}"/>
+                                </Grid>
+                                <Border Style="{StaticResource Divider}"/>
+                                <Grid>
+                                    <StackPanel Margin="0,0,60,0">
+                                        <TextBlock Style="{StaticResource RowLabel}"
+                                                   Text="Show what's playing on the closed notch"/>
+                                        <TextBlock Style="{StaticResource Hint}"
+                                                   Text="Artwork, title and progress, beside the clock."/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="ChkCollapsedMedia" Style="{StaticResource Switch}"/>
+                                </Grid>
+                                <Grid Margin="0,9,0,0">
+                                    <TextBlock Style="{StaticResource RowLabel}" FontSize="12"
+                                               Foreground="{DynamicResource Subtle}"
+                                               Text="Closed width while a track is showing"/>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                        <TextBox x:Name="TxtCollapsedMediaWidth" Style="{StaticResource Field}"
+                                                 Width="62" TextChanged="Setting_Changed"/>
+                                        <TextBlock Text="px" VerticalAlignment="Center" Margin="7,0,0,0"
+                                                   FontSize="12" Foreground="{DynamicResource Subtle}"/>
+                                    </StackPanel>
+                                </Grid>
+                                <Border Style="{StaticResource Divider}"/>
+                                <Grid>
+                                    <TextBlock Style="{StaticResource RowLabel}" Text="Clock &amp; date"/>
+                                    <CheckBox x:Name="ChkClock" Style="{StaticResource Switch}"/>
+                                </Grid>
+                                <Border Style="{StaticResource Divider}"/>
+                                <Grid>
+                                    <TextBlock Style="{StaticResource RowLabel}"
+                                               Text="Widgets (volume, brightness, timer)"/>
+                                    <CheckBox x:Name="ChkWidgets" Style="{StaticResource Switch}"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Style="{StaticResource GroupLabel}" Text="FILE SHELF"/>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <Grid>
+                                    <StackPanel Margin="0,0,60,0">
+                                        <TextBlock Style="{StaticResource RowLabel}"
+                                                   Text="Drag files onto the notch to park them"/>
+                                        <TextBlock Style="{StaticResource Hint}"
+                                                   Text="Click a chip to open it, drag it back out to copy it elsewhere, or use the trash button to send the file to the Recycle Bin without going to find it. The X button only takes it off the shelf."/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="ChkFileShelf" Style="{StaticResource Switch}"
+                                              VerticalAlignment="Top"/>
+                                </Grid>
+                                <Grid Margin="0,9,0,0">
+                                    <TextBlock Style="{StaticResource RowLabel}" FontSize="12"
+                                               Foreground="{DynamicResource Subtle}" Text="Keep at most"/>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                        <TextBox x:Name="TxtShelfMax" Style="{StaticResource Field}"
+                                                 Width="62" TextChanged="Setting_Changed"/>
+                                        <TextBlock Text="files" VerticalAlignment="Center" Margin="7,0,0,0"
+                                                   FontSize="12" Foreground="{DynamicResource Subtle}"/>
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Style="{StaticResource GroupLabel}" Text="PLACEMENT &amp; BEHAVIOUR"/>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <Grid>
+                                    <TextBlock Style="{StaticResource RowLabel}" Text="Monitor"/>
+                                    <ComboBox x:Name="CmbMonitor" Style="{StaticResource Combo}"
+                                              Width="300" Height="32" HorizontalAlignment="Right"/>
+                                </Grid>
+                                <Border Style="{StaticResource Divider}"/>
+                                <Grid>
+                                    <TextBlock Style="{StaticResource RowLabel}" Text="Open when"/>
+                                    <ComboBox x:Name="CmbNotchTrigger" Style="{StaticResource Combo}"
+                                              Width="300" Height="32" HorizontalAlignment="Right"/>
+                                </Grid>
+                                <Border Style="{StaticResource Divider}"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Style="{StaticResource RowLabel}" Text="Idle height"/>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                        <Slider x:Name="SldCollapsedHeight" Style="{StaticResource Slim}"
+                                                Width="240" Minimum="4" Maximum="48"
+                                                IsSnapToTickEnabled="True" TickFrequency="1"
+                                                ValueChanged="Tint_Changed"/>
+                                        <TextBlock Width="44" Margin="10,0,0,0" VerticalAlignment="Center"
+                                                   FontSize="12" Foreground="{DynamicResource Subtle}"
+                                                   Text="{Binding Value, ElementName=SldCollapsedHeight, StringFormat={}{0:N0} px}"/>
+                                    </StackPanel>
+                                </Grid>
+                                <TextBlock Style="{StaticResource Hint}" Margin="0,9,0,0"
+                                           Text="Drag the notch anywhere by its background; bring it near the top edge and it merges into it, square-cornered and flush. Under 24px the clock is hidden, leaving a bare tab that drops down on hover or click. The closed notch ignores this height while it's showing a track."/>
+                                <Button x:Name="BtnResetNotch" Style="{StaticResource Btn}"
+                                        Content="Re-centre the notch at the top" HorizontalAlignment="Left"
+                                        Margin="0,11,0,0" Click="ResetNotchPosition_Click"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- ============ Dock ============ -->
+                    <StackPanel x:Name="PageDock" Visibility="Collapsed">
+                        <TextBlock Style="{StaticResource PageTitle}" Text="Dock"/>
+                        <TextBlock Style="{StaticResource PageSub}"
+                                   Text="The floating replacement taskbar, and which monitors carry which parts of it."/>
+
+                        <TextBlock Style="{StaticResource GroupLabel}" Text="THE WINDOWS TASKBAR"/>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <Grid>
+                                    <TextBlock Style="{StaticResource RowLabel}"
+                                               Text="Auto-hide it while the dock is on"/>
+                                    <CheckBox x:Name="ChkDockAutoHide" Style="{StaticResource Switch}"/>
+                                </Grid>
+                                <Border Style="{StaticResource Divider}"/>
+                                <Grid>
+                                    <TextBlock Style="{StaticResource RowLabel}"
+                                               Text="Hide the dock while it is showing"/>
+                                    <CheckBox x:Name="ChkDockHideOnReveal" Style="{StaticResource Switch}"/>
+                                </Grid>
+                                <TextBlock Style="{StaticResource Hint}" Margin="0,11,0,0"
+                                           Text="The Windows taskbar is only auto-hidden, never removed. Push the mouse to the bottom edge to get it back, including its tray icons and right-click menus, which the dock doesn't reproduce. Store-app pins (Copilot, Store) aren't in the folder Windows keeps .lnk pins in, so they appear in the dock only while running."/>
+                                <Button x:Name="BtnRestoreTaskbar" Style="{StaticResource Btn}"
+                                        Content="Restore the Windows taskbar" HorizontalAlignment="Left"
+                                        Margin="0,11,0,0" Click="RestoreTaskbar_Click"/>
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Style="{StaticResource GroupLabel}" Text="CONTENTS"/>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <Grid>
+                                    <TextBlock Style="{StaticResource RowLabel}" Text="Pinned apps"/>
+                                    <CheckBox x:Name="ChkDockPins" Style="{StaticResource Switch}"/>
+                                </Grid>
+                                <ItemsControl x:Name="LstPinMonitors" Style="{StaticResource MonitorList}"
+                                              Margin="0,7,0,0"/>
+                                <Border Style="{StaticResource Divider}"/>
+                                <Grid>
+                                    <TextBlock Style="{StaticResource RowLabel}" Text="Running windows"/>
+                                    <CheckBox x:Name="ChkDockRunning" Style="{StaticResource Switch}"/>
+                                </Grid>
+                                <Grid Margin="0,9,0,0">
+                                    <TextBlock Style="{StaticResource RowLabel}" FontSize="12"
+                                               Foreground="{DynamicResource Subtle}"
+                                               Text="Only apps that are on that monitor"/>
+                                    <CheckBox x:Name="ChkDockPerMonitorApps" Style="{StaticResource Switch}"/>
+                                </Grid>
+                                <Border Style="{StaticResource Divider}"/>
+                                <Grid>
+                                    <TextBlock Style="{StaticResource RowLabel}"
+                                               Text="System monitor (CPU, memory, network, disk)"/>
+                                    <CheckBox x:Name="ChkDockMonitor" Style="{StaticResource Switch}"/>
+                                </Grid>
+                                <Border Style="{StaticResource Divider}"/>
+                                <Grid>
+                                    <StackPanel Margin="0,0,60,0">
+                                        <TextBlock Style="{StaticResource RowLabel}" Text="Weather"/>
+                                        <TextBlock Style="{StaticResource Hint}"
+                                                   Text="Sends a web request and locates you by IP."/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="ChkDockWeather" Style="{StaticResource Switch}"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Style="{StaticResource GroupLabel}" Text="MONITORS"/>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource RowLabel}" FontSize="12" Text="Show the dock on"/>
+                                <ItemsControl x:Name="LstDockMonitors" Style="{StaticResource MonitorList}"
+                                              Margin="0,7,0,0"/>
+                                <Border Style="{StaticResource Divider}"/>
+                                <TextBlock Style="{StaticResource RowLabel}" FontSize="12"
+                                           Text="Widgets pill (weather, system monitor) on"/>
+                                <ItemsControl x:Name="LstWidgetPillMonitors" Style="{StaticResource MonitorList}"
+                                              Margin="0,7,0,0"/>
+                                <Border Style="{StaticResource Divider}"/>
+                                <TextBlock Style="{StaticResource RowLabel}" FontSize="12"
+                                           Text="Tray pill (clock, volume, network) on"/>
+                                <ItemsControl x:Name="LstTrayPillMonitors" Style="{StaticResource MonitorList}"
+                                              Margin="0,7,0,0"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- ============ Appearance ============ -->
+                    <StackPanel x:Name="PageAppearance" Visibility="Collapsed">
+                        <TextBlock Style="{StaticResource PageTitle}" Text="Appearance"/>
+                        <TextBlock Style="{StaticResource PageSub}"
+                                   Text="The palette everything is drawn with, and the tint on the Windows taskbar itself."/>
+
+                        <TextBlock Style="{StaticResource GroupLabel}" Text="THEME"/>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <Grid>
+                                    <TextBlock Style="{StaticResource RowLabel}" Text="Theme"/>
+                                    <ComboBox x:Name="CmbTheme" Style="{StaticResource Combo}"
+                                              Width="300" Height="32" HorizontalAlignment="Right"/>
+                                </Grid>
+                                <Border Style="{StaticResource Divider}"/>
+
+                                <TextBlock Style="{StaticResource RowLabel}" FontSize="12" Text="Accent colour"/>
+                                <TextBlock Style="{StaticResource Hint}"
+                                           Text="Overrides the accent the theme ships with, and applies to every theme, so your colour survives switching between light and dark."/>
+                                <StackPanel Orientation="Horizontal" Margin="0,11,0,0">
+                                    <Button Style="{StaticResource Swatch}" Tag="#FF5AAAFF" Background="#FF5AAAFF" Click="AccentSwatch_Click"/>
+                                    <Button Style="{StaticResource Swatch}" Tag="#FF4FC3A1" Background="#FF4FC3A1" Click="AccentSwatch_Click"/>
+                                    <Button Style="{StaticResource Swatch}" Tag="#FF8BD450" Background="#FF8BD450" Click="AccentSwatch_Click"/>
+                                    <Button Style="{StaticResource Swatch}" Tag="#FFE8B33C" Background="#FFE8B33C" Click="AccentSwatch_Click"/>
+                                    <Button Style="{StaticResource Swatch}" Tag="#FFEE7B3C" Background="#FFEE7B3C" Click="AccentSwatch_Click"/>
+                                    <Button Style="{StaticResource Swatch}" Tag="#FFE85C7A" Background="#FFE85C7A" Click="AccentSwatch_Click"/>
+                                    <Button Style="{StaticResource Swatch}" Tag="#FFC98BFF" Background="#FFC98BFF" Click="AccentSwatch_Click"/>
+                                    <Button Style="{StaticResource Swatch}" Tag="#FF9AA0A6" Background="#FF9AA0A6" Click="AccentSwatch_Click"/>
+                                </StackPanel>
+
+                                <Grid Margin="0,14,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <Border Grid.Column="0" Width="44" Height="44" CornerRadius="10"
+                                            BorderBrush="{DynamicResource Overlay4}" BorderThickness="1">
+                                        <Border.Background>
+                                            <SolidColorBrush x:Name="AccentPreview" Color="#FF5AAAFF"/>
+                                        </Border.Background>
+                                    </Border>
+
+                                    <StackPanel Grid.Column="1" Margin="14,0,14,0" VerticalAlignment="Center">
+                                        <Grid>
+                                            <TextBlock Text="Red" FontSize="11" Width="42" HorizontalAlignment="Left"
+                                                       Foreground="{DynamicResource Subtle}" VerticalAlignment="Center"/>
+                                            <Slider x:Name="SldAccentR" Style="{StaticResource Slim}"
+                                                    Margin="46,0,0,0" Minimum="0" Maximum="255"
+                                                    ValueChanged="Accent_Changed"/>
+                                        </Grid>
+                                        <Grid Margin="0,2,0,0">
+                                            <TextBlock Text="Green" FontSize="11" Width="42" HorizontalAlignment="Left"
+                                                       Foreground="{DynamicResource Subtle}" VerticalAlignment="Center"/>
+                                            <Slider x:Name="SldAccentG" Style="{StaticResource Slim}"
+                                                    Margin="46,0,0,0" Minimum="0" Maximum="255"
+                                                    ValueChanged="Accent_Changed"/>
+                                        </Grid>
+                                        <Grid Margin="0,2,0,0">
+                                            <TextBlock Text="Blue" FontSize="11" Width="42" HorizontalAlignment="Left"
+                                                       Foreground="{DynamicResource Subtle}" VerticalAlignment="Center"/>
+                                            <Slider x:Name="SldAccentB" Style="{StaticResource Slim}"
+                                                    Margin="46,0,0,0" Minimum="0" Maximum="255"
+                                                    ValueChanged="Accent_Changed"/>
+                                        </Grid>
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                        <TextBlock x:Name="TxtAccentHex" FontSize="12" HorizontalAlignment="Center"
+                                                   Foreground="{DynamicResource Subtle}" Text="#FF5AAAFF"/>
+                                        <Button x:Name="BtnAccentReset" Style="{StaticResource Btn}"
+                                                Content="Theme default" Margin="0,7,0,0" FontSize="11"
+                                                Padding="10,5" Click="AccentReset_Click"/>
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Style="{StaticResource GroupLabel}" Text="WINDOWS TASKBAR TINT"/>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <Grid>
+                                    <TextBlock Style="{StaticResource RowLabel}" Text="Mode"/>
+                                    <ComboBox x:Name="CmbTaskbarMode" Style="{StaticResource Combo}"
+                                              Width="300" Height="32" HorizontalAlignment="Right"/>
+                                </Grid>
+                                <Border Style="{StaticResource Divider}"/>
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Margin="0,0,14,0">
+                                        <Grid>
+                                            <TextBlock Text="Alpha" FontSize="11" Width="46" HorizontalAlignment="Left"
+                                                       Foreground="{DynamicResource Subtle}" VerticalAlignment="Center"/>
+                                            <Slider x:Name="SldA" Style="{StaticResource Slim}" Margin="50,0,0,0"
+                                                    Minimum="0" Maximum="255" ValueChanged="Tint_Changed"/>
+                                        </Grid>
+                                        <Grid Margin="0,2,0,0">
+                                            <TextBlock Text="Red" FontSize="11" Width="46" HorizontalAlignment="Left"
+                                                       Foreground="{DynamicResource Subtle}" VerticalAlignment="Center"/>
+                                            <Slider x:Name="SldR" Style="{StaticResource Slim}" Margin="50,0,0,0"
+                                                    Minimum="0" Maximum="255" ValueChanged="Tint_Changed"/>
+                                        </Grid>
+                                        <Grid Margin="0,2,0,0">
+                                            <TextBlock Text="Green" FontSize="11" Width="46" HorizontalAlignment="Left"
+                                                       Foreground="{DynamicResource Subtle}" VerticalAlignment="Center"/>
+                                            <Slider x:Name="SldG" Style="{StaticResource Slim}" Margin="50,0,0,0"
+                                                    Minimum="0" Maximum="255" ValueChanged="Tint_Changed"/>
+                                        </Grid>
+                                        <Grid Margin="0,2,0,0">
+                                            <TextBlock Text="Blue" FontSize="11" Width="46" HorizontalAlignment="Left"
+                                                       Foreground="{DynamicResource Subtle}" VerticalAlignment="Center"/>
+                                            <Slider x:Name="SldB" Style="{StaticResource Slim}" Margin="50,0,0,0"
+                                                    Minimum="0" Maximum="255" ValueChanged="Tint_Changed"/>
+                                        </Grid>
+                                    </StackPanel>
+                                    <Border Grid.Column="1" Width="58" Height="58" CornerRadius="10"
+                                            BorderBrush="{DynamicResource Overlay4}" BorderThickness="1">
+                                        <Border.Background>
+                                            <SolidColorBrush x:Name="PreviewBrush" Color="#6E121216"/>
+                                        </Border.Background>
+                                    </Border>
+                                </Grid>
+
+                                <TextBlock Style="{StaticResource Hint}" Margin="0,11,0,0"
+                                           Text="Blur and Acrylic use a Windows compositing effect on the taskbar. On some Windows 11 builds Acrylic can make the taskbar feel laggy during drags; switch to Transparent or Clear if you notice it."/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
                 </Grid>
+            </ScrollViewer>
 
-                <TextBlock Margin="0,14,0,0" Foreground="#9AA0A6" TextWrapping="Wrap" FontSize="11"
-                           Text="Tip: the Blur and Acrylic modes use a Windows compositing effect on the taskbar. On some Windows 11 builds Acrylic can make the taskbar feel laggy during drags; switch to Transparent or Clear if you notice it."/>
-            </StackPanel>
-        </ScrollViewer>
-
-        <Grid Grid.Row="1" Margin="0,14,0,0">
-            <TextBlock Text="Changes apply as you make them." Foreground="#9AA0A6"
-                       FontSize="11" VerticalAlignment="Center" HorizontalAlignment="Left"/>
-            <Button x:Name="BtnClose" Content="Close" Width="90" Height="30"
-                    HorizontalAlignment="Right" Click="Close_Click"/>
+            <!-- ===================== Footer ===================== -->
+            <Border Grid.Row="1" Background="{DynamicResource Overlay1}" Padding="28,14">
+                <Grid>
+                    <TextBlock VerticalAlignment="Center" FontSize="11"
+                               Foreground="{DynamicResource Subtle}"
+                               Text="Changes apply as you make them."/>
+                    <Button x:Name="BtnClose" Style="{StaticResource BtnPrimary}" Content="Close"
+                            Width="96" HorizontalAlignment="Right" Click="Close_Click"/>
+                </Grid>
+            </Border>
         </Grid>
     </Grid>
 </Window>

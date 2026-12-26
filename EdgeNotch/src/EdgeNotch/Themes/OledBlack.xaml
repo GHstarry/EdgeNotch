@@ -1,0 +1,56 @@
+<!--
+    True black, for OLED panels where #000000 means the pixel is simply off.
+
+    So the surfaces are fully opaque black rather than the tinted, slightly translucent glass
+    of the Dark theme: any transparency would let the wallpaper light those pixels back up and
+    throw away the point. The overlay ladder is nudged a step brighter to compensate, since
+    there's no base lift under it any more.
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- ==== Surfaces ==== -->
+    <Color x:Key="SurfaceColor">#FF000000</Color>
+    <SolidColorBrush x:Key="Surface" Color="{StaticResource SurfaceColor}"/>
+
+    <Color x:Key="PillTopColor">#FF000000</Color>
+    <Color x:Key="PillMidColor">#FF000000</Color>
+    <Color x:Key="PillBottomColor">#FF000000</Color>
+
+    <Color x:Key="CardTopColor">#FF000000</Color>
+    <Color x:Key="CardBottomColor">#FF000000</Color>
+
+    <!-- With no gradient left in the surface, the rim is doing all the shaping work -->
+    <Color x:Key="RimTopColor">#52FFFFFF</Color>
+    <Color x:Key="RimMidColor">#1FFFFFFF</Color>
+    <Color x:Key="RimBottomColor">#14FFFFFF</Color>
+    <SolidColorBrush x:Key="CardRim" Color="#33FFFFFF"/>
+
+    <!-- ==== Text ==== -->
+    <SolidColorBrush x:Key="Fg" Color="#FFF2F2F5"/>
+    <SolidColorBrush x:Key="Subtle" Color="#FF8B9197"/>
+    <SolidColorBrush x:Key="Accent" Color="#FF5AAAFF"/>
+
+    <!-- ==== Overlay ladder ==== -->
+    <SolidColorBrush x:Key="Overlay1" Color="#12FFFFFF"/>
+    <SolidColorBrush x:Key="Overlay2" Color="#1FFFFFFF"/>
+    <SolidColorBrush x:Key="Overlay3" Color="#2BFFFFFF"/>
+    <SolidColorBrush x:Key="Overlay4" Color="#3DFFFFFF"/>
+
+    <!-- ==== Shelf scrollbar ==== -->
+    <SolidColorBrush x:Key="ThumbRest" Color="#70FFFFFF"/>
+    <SolidColorBrush x:Key="ThumbHover" Color="#ABFFFFFF"/>
+    <SolidColorBrush x:Key="ThumbDrag" Color="#DEFFFFFF"/>
+
+    <!-- ==== Drop shadow ==== -->
+    <Color x:Key="ShadowColor">#000000</Color>
+    <sys:Double x:Key="ShadowOpacity">0.7</sys:Double>
+
+    <!-- ==== Drag-and-drop feedback ==== -->
+    <SolidColorBrush x:Key="DropFill" Color="#3D5AAAFF"/>
+    <SolidColorBrush x:Key="DropBorder" Color="#FF5AAAFF"/>
+
+    <!-- ==== Settings window ==== -->
+    <SolidColorBrush x:Key="SettingsBg" Color="#FF000000"/>
+</ResourceDictionary>

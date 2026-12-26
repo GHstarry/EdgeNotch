@@ -73,6 +73,15 @@ namespace EdgeNotch.Notch
             Island.LostMouseCapture += (_, _) => EndPress();
             ApplyTrigger();
 
+            // The closed pill changes width when a track starts or stops, so follow it.
+            _vm.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName != nameof(NotchViewModel.ShowCollapsedMedia) || _expanded) return;
+                Animate(Island, WidthProperty, CollapsedWidth, 200);
+                Animate(Island, HeightProperty, CollapsedHeight, 200);
+                UpdateCollapsedContent();
+            };
+
             Loaded += OnLoaded;
             SourceInitialized += OnSourceInitialized;
             SystemEvents.DisplaySettingsChanged += (_, _) => Dispatcher.BeginInvoke(PositionWindow);
@@ -122,21 +131,27 @@ namespace EdgeNotch.Notch
 
             // Merged into the edge, square off the top corners so the notch looks cut out of
             // the screen; floating, it goes back to being a free-standing pill.
-            Island.CornerRadius = _settings.NotchDocked && _settings.NotchTopOffset <= 0
+            Island.CornerRadius = _settings.NotchDocked
                 ? new CornerRadius(0, 0, 20, 20)
                 : new CornerRadius(20);
 
-            if (!_expanded) SetIslandSize(_settings.NotchCollapsedWidth, CollapsedHeight);
+            if (!_expanded) SetIslandSize(CollapsedWidth, CollapsedHeight);
         }
 
         /// <summary>
         /// Gap above the island inside the window. Docked there is none -- the shadow just
         /// falls off the top of the screen -- but a floating notch needs room to cast one.
         /// </summary>
-        private double IslandTopInWindow =>
-            _settings.NotchDocked ? _settings.NotchTopOffset : ShadowPad;
+        private double IslandTopInWindow => _settings.NotchDocked ? 0 : ShadowPad;
 
-        private double CollapsedHeight => Math.Max(4, _settings.NotchCollapsedHeight);
+        private double CollapsedHeight => Math.Max(4, _vm.ShowCollapsedMedia
+            ? Math.Max(_settings.NotchCollapsedHeight, _settings.NotchCollapsedMediaHeight)
+            : _settings.NotchCollapsedHeight);
+
+        /// <summary>Wider while the closed pill is showing a track, since a title needs the room.</summary>
+        private double CollapsedWidth => _vm.ShowCollapsedMedia
+            ? Math.Max(_settings.NotchCollapsedWidth, _settings.NotchCollapsedMediaWidth)
+            : _settings.NotchCollapsedWidth;
 
         /// <summary>The shelf needs a row of its own; without it the island stays as configured.</summary>
         private double ExpandedHeight =>
@@ -227,7 +242,7 @@ namespace EdgeNotch.Notch
                     centerX = bounds.Left + bounds.Width / 2;
             }
 
-            if (docked) top = bounds.Top + (int)Math.Round(_settings.NotchTopOffset * scale);
+            if (docked) top = bounds.Top;
 
             // Re-laying out first matters: docking changes the gap above the island, and the
             // window top is derived from that gap below.
@@ -432,7 +447,7 @@ namespace EdgeNotch.Notch
             CollapsedPanel.IsHitTestVisible = true;
             UpdateCollapsedContent();
 
-            Animate(Island, WidthProperty, _settings.NotchCollapsedWidth, 200);
+            Animate(Island, WidthProperty, CollapsedWidth, 200);
             Animate(Island, HeightProperty, CollapsedHeight, 200);
             Fade(ExpandedPanel, 0, 120);
             Fade(CollapsedPanel, 1, 180);
@@ -443,9 +458,7 @@ namespace EdgeNotch.Notch
             bool keepOpen = _pinnedOpen
                             || _movingWindow
                             || _dragOver
-                            || Island.IsMouseOver
-                            || _vm.ClipboardOpen
-                            || (ClipPopup.Child?.IsMouseOver ?? false);
+                            || Island.IsMouseOver;
             if (keepOpen) return;
             _collapseTimer.Stop();
             Collapse();

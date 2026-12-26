@@ -29,6 +29,13 @@ namespace EdgeNotch.Settings
             public bool Selected { get; set; }
         }
 
+        /// <summary>Indexed by AppTheme, so the order has to match the enum.</summary>
+        private static readonly string[] ThemeLabels =
+            { "Dark (glass)", "OLED black", "Light", "Slate", "Dusk", "Sepia", "Transparent" };
+
+        /// <summary>null while the theme's own accent is in use.</summary>
+        private string? _accentHex;
+
         /// <summary>Indexed by NotchExpandTrigger, so the order has to match the enum.</summary>
         private static readonly string[] TriggerLabels =
             { "Hover over it", "Click it", "Hover, or click to keep it open" };
@@ -64,11 +71,17 @@ namespace EdgeNotch.Settings
             ChkShowNotch.IsChecked = s.ShowNotch;
             Chk24h.IsChecked = s.Use24HourClock;
 
+            CmbTheme.Items.Clear();
+            foreach (var label in ThemeLabels) CmbTheme.Items.Add(label);
+            CmbTheme.SelectedIndex = Math.Clamp((int)s.Theme, 0, ThemeLabels.Length - 1);
+            _accentHex = s.AccentColor;
+            ShowAccent();
+
             ChkMedia.IsChecked = s.ModuleMedia;
+            ChkCollapsedMedia.IsChecked = s.CollapsedMedia;
+            TxtCollapsedMediaWidth.Text = ((int)s.NotchCollapsedMediaWidth).ToString();
             ChkClock.IsChecked = s.ModuleClock;
             ChkWidgets.IsChecked = s.ModuleWidgets;
-            ChkClipboard.IsChecked = s.ClipboardHistoryEnabled;
-            TxtClipMax.Text = s.ClipboardHistoryMax.ToString();
             ChkFileShelf.IsChecked = s.ModuleFileShelf;
             TxtShelfMax.Text = s.FileShelfMax.ToString();
 
@@ -133,10 +146,8 @@ namespace EdgeNotch.Settings
             ChkDockPins.IsChecked = s.DockShowPinnedApps;
             ChkDockRunning.IsChecked = s.DockShowRunningWindows;
             ChkDockMonitor.IsChecked = s.DockModuleSystemMonitor;
-            ChkDockClipboard.IsChecked = s.DockModuleClipboard;
             ChkDockWeather.IsChecked = s.DockModuleWeather;
 
-            SldTopOffset.Value = s.NotchTopOffset;
 
             CmbTaskbarMode.Items.Clear();
             foreach (var mode in Enum.GetNames(typeof(TaskbarMode)))
@@ -215,17 +226,19 @@ namespace EdgeNotch.Settings
             s.RunAtStartup = ChkStartup.IsChecked == true;
             s.ShowNotch = ChkShowNotch.IsChecked == true;
             s.Use24HourClock = Chk24h.IsChecked == true;
+            s.Theme = (AppTheme)Math.Max(0, CmbTheme.SelectedIndex);
+            s.AccentColor = _accentHex;
 
             s.ModuleMedia = ChkMedia.IsChecked == true;
+            s.CollapsedMedia = ChkCollapsedMedia.IsChecked == true;
+            if (int.TryParse(TxtCollapsedMediaWidth.Text, out var cmw))
+                s.NotchCollapsedMediaWidth = Math.Clamp(cmw, 120, 600);
             s.ModuleClock = ChkClock.IsChecked == true;
             s.ModuleWidgets = ChkWidgets.IsChecked == true;
-            s.ClipboardHistoryEnabled = ChkClipboard.IsChecked == true;
-            if (int.TryParse(TxtClipMax.Text, out var max)) s.ClipboardHistoryMax = Math.Clamp(max, 1, 100);
             s.ModuleFileShelf = ChkFileShelf.IsChecked == true;
             if (int.TryParse(TxtShelfMax.Text, out var shelfMax)) s.FileShelfMax = Math.Clamp(shelfMax, 1, 100);
 
             s.NotchMonitorIndex = Math.Max(0, CmbMonitor.SelectedIndex);
-            s.NotchTopOffset = (int)SldTopOffset.Value;
             s.NotchExpandTrigger = (NotchExpandTrigger)Math.Max(0, CmbNotchTrigger.SelectedIndex);
             s.NotchCollapsedHeight = SldCollapsedHeight.Value;
 
@@ -235,7 +248,6 @@ namespace EdgeNotch.Settings
             s.DockShowPinnedApps = ChkDockPins.IsChecked == true;
             s.DockShowRunningWindows = ChkDockRunning.IsChecked == true;
             s.DockModuleSystemMonitor = ChkDockMonitor.IsChecked == true;
-            s.DockModuleClipboard = ChkDockClipboard.IsChecked == true;
             s.DockModuleWeather = ChkDockWeather.IsChecked == true;
             s.DockMonitors = _dockMonitors.Where(m => m.Selected).Select(m => m.Index).ToList();
             // Keep at least one dock rather than silently leaving the user with none.
@@ -264,6 +276,83 @@ namespace EdgeNotch.Settings
             s.NotchTop = null;
             SaveNow();
             ApplyNow();
+        }
+
+        // ---- Pages ----
+
+        private void Nav_Checked(object sender, RoutedEventArgs e)
+        {
+            // The pages share a cell and are swapped by visibility, so switching costs nothing
+            // and each one keeps its scroll position and control state.
+            if (PageGeneral == null) return;   // fires once during parse, before the pages exist
+            var which = (sender as FrameworkElement)?.Tag as string;
+
+            PageGeneral.Visibility = Vis(which == "General");
+            PageNotch.Visibility = Vis(which == "Notch");
+            PageDock.Visibility = Vis(which == "Dock");
+            PageAppearance.Visibility = Vis(which == "Appearance");
+        }
+
+        private static Visibility Vis(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
+
+        // ---- Accent ----
+
+        private void AccentSwatch_Click(object sender, RoutedEventArgs e)
+        {
+            if ((sender as FrameworkElement)?.Tag is not string hex) return;
+            _accentHex = hex;
+            ShowAccent();
+            QueueChange();
+        }
+
+        private void AccentReset_Click(object sender, RoutedEventArgs e)
+        {
+            _accentHex = null;
+            ShowAccent();
+            QueueChange();
+        }
+
+        private void Accent_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            if (_loading || _syncingAccent) return;
+            _accentHex = $"#FF{(byte)SldAccentR.Value:X2}{(byte)SldAccentG.Value:X2}{(byte)SldAccentB.Value:X2}";
+            ShowAccent(moveSliders: false);
+            QueueChange();
+        }
+
+        private bool _syncingAccent;
+
+        /// <summary>
+        /// Mirrors the current accent into the swatch, the hex label and the three sliders.
+        /// Skips the sliders when the change came from them, so dragging one doesn't fight
+        /// the value being written back underneath it.
+        /// </summary>
+        private void ShowAccent(bool moveSliders = true)
+        {
+            var hex = _accentHex;
+            Color c;
+
+            if (string.IsNullOrWhiteSpace(hex))
+            {
+                // Showing the live theme accent, whatever the current theme makes it.
+                c = (TryFindResource("Accent") as SolidColorBrush)?.Color ?? Colors.DodgerBlue;
+                TxtAccentHex.Text = "theme default";
+            }
+            else
+            {
+                try { c = (Color)ColorConverter.ConvertFromString(hex); }
+                catch { return; }
+                TxtAccentHex.Text = hex;
+            }
+
+            AccentPreview.Color = c;
+
+            if (!moveSliders) return;
+            _syncingAccent = true;
+            SldAccentR.Value = c.R;
+            SldAccentG.Value = c.G;
+            SldAccentB.Value = c.B;
+            _syncingAccent = false;
         }
 
         private void Close_Click(object sender, RoutedEventArgs e) => Close();

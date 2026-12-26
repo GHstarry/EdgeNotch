@@ -1,0 +1,67 @@
+<!--
+    Barely there. The surfaces drop to around a third opacity, so whatever is behind the notch
+    and the dock reads straight through them.
+
+    Two things carry the design once the fill stops doing it. The rim is brightened hard,
+    because at this alpha the edge is the only thing stating where the pill actually is; and the
+    shadow is pushed up, since a translucent shape with no shadow doesn't separate from the
+    wallpaper at all. The overlay ladder is a step stronger than the other dark themes for the
+    same reason: a hover tint at 13% over a 35% surface is invisible.
+
+    This is real per-pixel alpha, not a frosted backdrop. WPF's AllowsTransparency windows are
+    layered, and Windows won't composite its acrylic or mica blur behind a layered window, so
+    there is nothing to blur with here. What you get is clean see-through.
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- ==== Surfaces ==== -->
+    <Color x:Key="SurfaceColor">#730E1014</Color>
+    <SolidColorBrush x:Key="Surface" Color="{StaticResource SurfaceColor}"/>
+
+    <Color x:Key="PillTopColor">#6620242C</Color>
+    <Color x:Key="PillMidColor">#70161A20</Color>
+    <Color x:Key="PillBottomColor">#7A0E1014</Color>
+
+    <!-- Cards hold denser content, so they stay a good deal more solid than the pills -->
+    <Color x:Key="CardTopColor">#B22A2A31</Color>
+    <Color x:Key="CardBottomColor">#BF141419</Color>
+
+    <!-- The rim is doing the work the fill no longer does -->
+    <Color x:Key="RimTopColor">#8CFFFFFF</Color>
+    <Color x:Key="RimMidColor">#2EFFFFFF</Color>
+    <Color x:Key="RimBottomColor">#1FFFFFFF</Color>
+    <SolidColorBrush x:Key="CardRim" Color="#45FFFFFF"/>
+
+    <!-- ==== Text ==== -->
+    <SolidColorBrush x:Key="Fg" Color="#FFFFFFFF"/>
+    <!-- Pushed much brighter than the usual grey: measured against a white window behind
+         the notch, the normal Subtle lands at 2.6:1, which is unreadable. -->
+    <SolidColorBrush x:Key="Subtle" Color="#FFE2E7EC"/>
+    <SolidColorBrush x:Key="Accent" Color="#FF6FB8FF"/>
+
+    <!-- ==== Overlay ladder, a step up throughout ==== -->
+    <SolidColorBrush x:Key="Overlay1" Color="#1AFFFFFF"/>
+    <SolidColorBrush x:Key="Overlay2" Color="#2BFFFFFF"/>
+    <SolidColorBrush x:Key="Overlay3" Color="#3DFFFFFF"/>
+    <SolidColorBrush x:Key="Overlay4" Color="#52FFFFFF"/>
+
+    <!-- ==== Shelf scrollbar ==== -->
+    <SolidColorBrush x:Key="ThumbRest" Color="#8CFFFFFF"/>
+    <SolidColorBrush x:Key="ThumbHover" Color="#BFFFFFFF"/>
+    <SolidColorBrush x:Key="ThumbDrag" Color="#E6FFFFFF"/>
+
+    <!-- ==== Drop shadow ==== -->
+    <Color x:Key="ShadowColor">#000000</Color>
+    <sys:Double x:Key="ShadowOpacity">0.8</sys:Double>
+
+    <!-- ==== Drag-and-drop feedback ==== -->
+    <SolidColorBrush x:Key="DropFill" Color="#4D6FB8FF"/>
+    <SolidColorBrush x:Key="DropBorder" Color="#FF6FB8FF"/>
+
+    <!-- ==== Settings window ====
+         Opaque: the settings window is an ordinary window, not a layered one, so an alpha
+         here would have nothing to show through to. -->
+    <SolidColorBrush x:Key="SettingsBg" Color="#FF0E1014"/>
+</ResourceDictionary>

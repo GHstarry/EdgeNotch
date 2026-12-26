@@ -18,15 +18,11 @@
         <conv:InverseBoolToVisibilityConverter x:Key="InvBoolToVis"/>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
 
-        <SolidColorBrush x:Key="IslandBg" Color="#F0131316"/>
-        <SolidColorBrush x:Key="Fg" Color="#FFFFFFFF"/>
-        <SolidColorBrush x:Key="Subtle" Color="#FF9AA0A6"/>
-        <SolidColorBrush x:Key="Accent" Color="#FF5AAAFF"/>
         <FontFamily x:Key="Glyphs">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
         <!-- Round icon button for transport / toggles -->
         <Style x:Key="IconButton" TargetType="Button">
-            <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="FontFamily" Value="{StaticResource Glyphs}"/>
@@ -42,10 +38,10 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="bd" Property="Background" Value="#22FFFFFF"/>
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource Overlay3}"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="bd" Property="Background" Value="#33FFFFFF"/>
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource Overlay4}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -58,20 +54,205 @@
             <Setter Property="FontSize" Value="11"/>
             <Setter Property="Width" Value="34"/>
             <Setter Property="Height" Value="24"/>
-            <Setter Property="Foreground" Value="{StaticResource Subtle}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Subtle}"/>
         </Style>
 
-        <!-- Slim slider -->
+        <!-- Slim slider. Templated rather than styled, because the stock Slider template
+             paints a light grey groove and a chrome thumb that ignore the theme entirely. -->
+        <Style x:Key="SliderTrackButton" TargetType="RepeatButton">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="IsTabStop" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RepeatButton">
+                        <Border Background="Transparent"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <Style x:Key="SlimSlider" TargetType="Slider">
             <Setter Property="Minimum" Value="0"/>
             <Setter Property="Maximum" Value="100"/>
             <Setter Property="IsMoveToPointEnabled" Value="True"/>
             <Setter Property="Height" Value="18"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Slider">
+                        <!-- Transparent fill so the whole 18px band is draggable, not just the groove -->
+                        <Grid Background="Transparent">
+                            <Border Height="4" CornerRadius="2" VerticalAlignment="Center"
+                                    Background="{DynamicResource Overlay2}"/>
+
+                            <Track x:Name="PART_Track" Orientation="Horizontal" IsDirectionReversed="False">
+                                <Track.DecreaseRepeatButton>
+                                    <!-- Doubles as the filled part of the track -->
+                                    <RepeatButton Command="Slider.DecreaseLarge"
+                                                  Focusable="False" IsTabStop="False">
+                                        <RepeatButton.Template>
+                                            <ControlTemplate TargetType="RepeatButton">
+                                                <Border Height="4" CornerRadius="2" VerticalAlignment="Center"
+                                                        Background="{DynamicResource Accent}"/>
+                                            </ControlTemplate>
+                                        </RepeatButton.Template>
+                                    </RepeatButton>
+                                </Track.DecreaseRepeatButton>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Style="{StaticResource SliderTrackButton}"
+                                                  Command="Slider.IncreaseLarge"/>
+                                </Track.IncreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb>
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Grid Width="18" Height="18" Background="Transparent">
+                                                    <Ellipse x:Name="knob" Width="12" Height="12"
+                                                             Fill="{DynamicResource Fg}"/>
+                                                </Grid>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="knob" Property="Width" Value="15"/>
+                                                        <Setter TargetName="knob" Property="Height" Value="15"/>
+                                                    </Trigger>
+                                                    <Trigger Property="IsDragging" Value="True">
+                                                        <Setter TargetName="knob" Property="Width" Value="15"/>
+                                                        <Setter TargetName="knob" Property="Height" Value="15"/>
+                                                        <Setter TargetName="knob" Property="Fill"
+                                                                Value="{DynamicResource Accent}"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ===== Shelf scrollbar =====
+             A hairline that floats over the bottom of the chips instead of taking a row of
+             its own: the shelf only has 44px to work with, and a stock scrollbar underneath
+             pushed the whole row out of the space the island reserves for it. -->
+        <Style x:Key="ShelfTrackButton" TargetType="RepeatButton">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="IsTabStop" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <!-- Invisible, but still there so clicking the track pages the list -->
+                    <ControlTemplate TargetType="RepeatButton">
+                        <Border Background="Transparent"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ShelfScrollBar" TargetType="ScrollBar">
+            <!-- 12 high, but only 4 of it is painted: a 4px thumb looks right and is almost
+                 impossible to actually grab, so the hit area is three times the visual. -->
+            <Setter Property="Height" Value="12"/>
+            <Setter Property="MinHeight" Value="12"/>
+            <Setter Property="Cursor" Value="Arrow"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollBar">
+                        <Grid Background="Transparent">
+                            <!-- Faint groove, so the thumb reads as a position in a span
+                                 rather than a stray mark floating on the chips -->
+                            <Border Background="{DynamicResource Overlay1}" CornerRadius="2"
+                                    Height="4" VerticalAlignment="Center"/>
+
+                            <Track x:Name="PART_Track" Orientation="Horizontal" IsDirectionReversed="False">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Style="{StaticResource ShelfTrackButton}"
+                                                  Command="ScrollBar.PageLeftCommand"/>
+                                </Track.DecreaseRepeatButton>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Style="{StaticResource ShelfTrackButton}"
+                                                  Command="ScrollBar.PageRightCommand"/>
+                                </Track.IncreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb MinWidth="28">
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <!-- Full-height and transparent to catch the grab -->
+                                                <Border Background="Transparent">
+                                                    <Border x:Name="th" Background="{DynamicResource ThumbRest}" CornerRadius="2"
+                                                            Height="4" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="th" Property="Background" Value="{DynamicResource ThumbHover}"/>
+                                                    </Trigger>
+                                                    <Trigger Property="IsDragging" Value="True">
+                                                        <Setter TargetName="th" Property="Background" Value="{DynamicResource ThumbDrag}"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ShelfScroller" TargetType="ScrollViewer">
+            <Setter Property="HorizontalScrollBarVisibility" Value="Auto"/>
+            <Setter Property="VerticalScrollBarVisibility" Value="Disabled"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollViewer">
+                        <Grid>
+                            <ScrollContentPresenter/>
+
+                            <!-- The PART_ name is what lets ScrollViewer pick up drags on it -->
+                            <ScrollBar x:Name="PART_HorizontalScrollBar" Orientation="Horizontal"
+                                       Style="{StaticResource ShelfScrollBar}"
+                                       VerticalAlignment="Bottom" Margin="4,0,4,-1"
+                                       Maximum="{TemplateBinding ScrollableWidth}"
+                                       ViewportSize="{TemplateBinding ViewportWidth}"
+                                       Value="{Binding HorizontalOffset, Mode=OneWay,
+                                               RelativeSource={RelativeSource TemplatedParent}}"
+                                       Visibility="{TemplateBinding ComputedHorizontalScrollBarVisibility}"
+                                       Opacity="0.4"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <!-- Quiet until you're actually looking at the shelf -->
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="PART_HorizontalScrollBar"
+                                                             Storyboard.TargetProperty="Opacity"
+                                                             To="1" Duration="0:0:0.15"/>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="PART_HorizontalScrollBar"
+                                                             Storyboard.TargetProperty="Opacity"
+                                                             To="0.4" Duration="0:0:0.25"/>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
 
         <!-- Small square action on a shelf chip (remove / delete) -->
         <Style x:Key="ChipAction" TargetType="Button">
-            <Setter Property="Foreground" Value="{StaticResource Subtle}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Subtle}"/>
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="FontFamily" Value="{StaticResource Glyphs}"/>
@@ -87,8 +268,8 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="bd" Property="Background" Value="#33FFFFFF"/>
-                                <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource Overlay4}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -103,7 +284,7 @@
              top edge the top corners are square, so it reads as a notch rather than a pill. -->
         <Border x:Name="Island"
                 VerticalAlignment="Top" HorizontalAlignment="Center"
-                Background="{StaticResource IslandBg}"
+                Background="{DynamicResource Surface}"
                 CornerRadius="0,0,20,20"
                 Width="200" Height="34"
                 SnapsToDevicePixels="True"
@@ -111,7 +292,7 @@
                 DragEnter="Island_DragEnter" DragOver="Island_DragOver"
                 DragLeave="Island_DragLeave" Drop="Island_Drop">
             <Border.Effect>
-                <DropShadowEffect BlurRadius="24" ShadowDepth="0" Opacity="0.55" Color="#000000"/>
+                <DropShadowEffect BlurRadius="24" ShadowDepth="0" Opacity="{DynamicResource ShadowOpacity}" Color="{DynamicResource ShadowColor}"/>
             </Border.Effect>
 
             <!-- Clipped so the expanded contents don't spill out of a slim collapsed sliver,
@@ -119,20 +300,61 @@
             <Grid ClipToBounds="True">
                 <!-- ===== Collapsed pill ===== -->
                 <Grid x:Name="CollapsedPanel" Margin="14,0">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-
-                    <TextBlock Grid.Column="0" FontFamily="{StaticResource Glyphs}" FontSize="12"
-                               Foreground="{StaticResource Accent}" VerticalAlignment="Center"
-                               Text="&#xE8D6;"
-                               Visibility="{Binding HasMedia, Converter={StaticResource BoolToVis}}"/>
-
-                    <TextBlock Grid.Column="1" Text="{Binding TimeText}" Foreground="{StaticResource Fg}"
+                    <TextBlock Text="{Binding TimeText}" Foreground="{DynamicResource Fg}"
                                FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center"
                                VerticalAlignment="Center"
-                               Visibility="{Binding ShowClock, Converter={StaticResource BoolToVis}}"/>
+                               Visibility="{Binding ShowCollapsedClock, Converter={StaticResource BoolToVis}}"/>
+
+                    <!-- What's playing, in place of the clock: the same artwork, title and
+                         progress bar the open notch shows, shrunk to fit. The island grows to
+                         NotchCollapsedMediaWidth/Height while this is up. -->
+                    <Grid VerticalAlignment="Center"
+                          Visibility="{Binding ShowCollapsedMedia, Converter={StaticResource BoolToVis}}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <Border Grid.Column="0" Width="30" Height="30" CornerRadius="7"
+                                Background="{DynamicResource Overlay2}" VerticalAlignment="Center">
+                            <Border CornerRadius="7" ClipToBounds="True"
+                                    Visibility="{Binding Thumbnail, Converter={StaticResource NullToVis}}">
+                                <Image Source="{Binding Thumbnail}" Stretch="UniformToFill"/>
+                            </Border>
+                        </Border>
+
+                        <StackPanel Grid.Column="1" Margin="9,0,0,0" VerticalAlignment="Center">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{Binding MediaTitle}"
+                                           Foreground="{DynamicResource Fg}" FontSize="12"
+                                           FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Grid.Column="1" Text="{Binding MediaTimeText}"
+                                           Foreground="{DynamicResource Subtle}" FontSize="10"
+                                           Margin="8,0,0,0" VerticalAlignment="Center"/>
+                            </Grid>
+                            <!-- Rounding off: the window rounds layout to whole pixels, which
+                                 makes the indicator jump a pixel at a time. Letting its width stay
+                                 fractional lets the leading edge anti-alias and glide instead. -->
+                            <ProgressBar Height="2" Margin="0,4,0,0" Minimum="0" Maximum="100"
+                                         Value="{Binding MediaProgress, Mode=OneWay}"
+                                         Background="{DynamicResource Overlay2}"
+                                         Foreground="{DynamicResource Accent}" BorderThickness="0"
+                                         UseLayoutRounding="False" SnapsToDevicePixels="False"
+                                         Visibility="{Binding ShowMediaProgress, Converter={StaticResource BoolToVis}}"/>
+                        </StackPanel>
+
+                        <!-- The clock keeps its place on the right rather than being
+                             displaced by whatever happens to be playing. -->
+                        <TextBlock Grid.Column="2" Text="{Binding TimeText}" Margin="10,0,0,0"
+                                   Foreground="{DynamicResource Fg}" FontSize="13" FontWeight="SemiBold"
+                                   VerticalAlignment="Center"
+                                   Visibility="{Binding ShowClock, Converter={StaticResource BoolToVis}}"/>
+                    </Grid>
                 </Grid>
 
                 <!-- ===== Expanded panel ===== -->
@@ -152,11 +374,11 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
 
-                        <Border Grid.Column="0" Width="46" Height="46" CornerRadius="10" Background="#22FFFFFF"
+                        <Border Grid.Column="0" Width="46" Height="46" CornerRadius="10" Background="{DynamicResource Overlay3}"
                                 VerticalAlignment="Center">
                             <Grid>
                                 <TextBlock FontFamily="{StaticResource Glyphs}" FontSize="20" Text="&#xE8D6;"
-                                           Foreground="{StaticResource Subtle}"
+                                           Foreground="{DynamicResource Subtle}"
                                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 <Border CornerRadius="10" ClipToBounds="True"
                                         Visibility="{Binding Thumbnail, Converter={StaticResource NullToVis}}">
@@ -166,13 +388,25 @@
                         </Border>
 
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0">
-                            <TextBlock Text="{Binding MediaTitle}" Foreground="{StaticResource Fg}"
+                            <TextBlock Text="{Binding MediaTitle}" Foreground="{DynamicResource Fg}"
                                        FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                            <TextBlock Text="{Binding MediaArtist}" Foreground="{StaticResource Subtle}"
-                                       FontSize="11" TextTrimming="CharacterEllipsis"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{Binding MediaArtist}"
+                                           Foreground="{DynamicResource Subtle}" FontSize="11"
+                                           TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Grid.Column="1" Text="{Binding MediaTimeText}"
+                                           Foreground="{DynamicResource Subtle}" FontSize="11"
+                                           Margin="10,0,0,0"/>
+                            </Grid>
                             <ProgressBar Height="3" Margin="0,6,0,0" Minimum="0" Maximum="100"
-                                         Value="{Binding MediaProgress, Mode=OneWay}" Background="#22FFFFFF"
-                                         Foreground="{StaticResource Accent}" BorderThickness="0"/>
+                                         Value="{Binding MediaProgress, Mode=OneWay}" Background="{DynamicResource Overlay3}"
+                                         Foreground="{DynamicResource Accent}" BorderThickness="0"
+                                         UseLayoutRounding="False" SnapsToDevicePixels="False"
+                                         Visibility="{Binding ShowMediaProgress, Converter={StaticResource BoolToVis}}"/>
                         </StackPanel>
 
                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
@@ -189,9 +423,9 @@
                     <Grid Grid.Row="1" Margin="0,10,0,6"
                           Visibility="{Binding ShowClock, Converter={StaticResource BoolToVis}}">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding TimeText}" Foreground="{StaticResource Fg}"
+                            <TextBlock Text="{Binding TimeText}" Foreground="{DynamicResource Fg}"
                                        FontSize="22" FontWeight="SemiBold"/>
-                            <TextBlock Text="{Binding DateText}" Foreground="{StaticResource Subtle}"
+                            <TextBlock Text="{Binding DateText}" Foreground="{DynamicResource Subtle}"
                                        FontSize="12" VerticalAlignment="Bottom" Margin="10,0,0,3"/>
                         </StackPanel>
                     </Grid>
@@ -226,21 +460,20 @@
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" FontFamily="{StaticResource Glyphs}" Text="&#xE706;"
-                                       Foreground="{StaticResource Subtle}" FontSize="15"
+                                       Foreground="{DynamicResource Subtle}" FontSize="15"
                                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             <Slider Grid.Column="1" Style="{StaticResource SlimSlider}" Margin="6,0,0,0"
                                     Value="{Binding Brightness, Mode=TwoWay}"/>
                         </Grid>
 
-                        <!-- Timer + clipboard -->
+                        <!-- Timer -->
                         <Grid Grid.Row="2" Margin="0,4,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
 
-                            <TextBlock Grid.Column="0" Text="{Binding TimerDisplay}" Foreground="{StaticResource Fg}"
+                            <TextBlock Grid.Column="0" Text="{Binding TimerDisplay}" Foreground="{DynamicResource Fg}"
                                        FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" Width="48"/>
 
                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -255,13 +488,6 @@
                                 <Button Style="{StaticResource IconButton}" Width="26" Height="26"
                                         Content="&#xE72C;" Command="{Binding ResetTimerCommand}" ToolTip="Reset"/>
                             </StackPanel>
-
-                            <ToggleButton Grid.Column="2" x:Name="ClipToggle"
-                                          IsChecked="{Binding ClipboardOpen, Mode=TwoWay}"
-                                          Visibility="{Binding ShowClipboard, Converter={StaticResource BoolToVis}}"
-                                          Cursor="Hand" Background="Transparent" BorderThickness="0"
-                                          Foreground="{StaticResource Fg}" FontFamily="{StaticResource Glyphs}"
-                                          Content="&#xE77F;" Width="26" Height="26" ToolTip="Clipboard history"/>
                         </Grid>
                     </Grid>
                     <!-- ===== File shelf ===== -->
@@ -274,20 +500,19 @@
 
                         <!-- Empty state doubles as the "you can drop here" hint -->
                         <Border Grid.Column="0" Grid.ColumnSpan="2" Height="44" CornerRadius="8"
-                                BorderBrush="#33FFFFFF" BorderThickness="1" Background="#0CFFFFFF"
+                                BorderBrush="{DynamicResource Overlay4}" BorderThickness="1" Background="{DynamicResource Overlay1}"
                                 Visibility="{Binding ShelfEmpty, Converter={StaticResource BoolToVis}}">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center"
                                         VerticalAlignment="Center">
                                 <TextBlock FontFamily="{StaticResource Glyphs}" Text="&#xE8DE;" FontSize="13"
-                                           Foreground="{StaticResource Subtle}" VerticalAlignment="Center"/>
+                                           Foreground="{DynamicResource Subtle}" VerticalAlignment="Center"/>
                                 <TextBlock Text="Drop files here to keep them handy" FontSize="11"
-                                           Foreground="{StaticResource Subtle}" Margin="8,0,0,0"
+                                           Foreground="{DynamicResource Subtle}" Margin="8,0,0,0"
                                            VerticalAlignment="Center"/>
                             </StackPanel>
                         </Border>
 
-                        <ScrollViewer Grid.Column="0" HorizontalScrollBarVisibility="Auto"
-                                      VerticalScrollBarVisibility="Disabled"
+                        <ScrollViewer Grid.Column="0" Style="{StaticResource ShelfScroller}"
                                       Visibility="{Binding ShelfEmpty, Converter={StaticResource InvBoolToVis}}">
                             <ItemsControl x:Name="ShelfItemsControl" ItemsSource="{Binding ShelfItems}">
                                 <ItemsControl.ItemsPanel>
@@ -298,7 +523,7 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <Border x:Name="chip" Height="44" CornerRadius="8" Padding="7,0"
-                                                Margin="0,0,6,0" Background="#18FFFFFF" Cursor="Hand"
+                                                Margin="0,0,6,0" Background="{DynamicResource Overlay2}" Cursor="Hand"
                                                 ToolTip="{Binding Tooltip}"
                                                 Tag="{Binding DataContext,
                                                       RelativeSource={RelativeSource AncestorType=ItemsControl}}"
@@ -315,7 +540,7 @@
                                                 <Grid Grid.Column="0" Width="24" Height="24"
                                                       VerticalAlignment="Center">
                                                     <TextBlock FontFamily="{StaticResource Glyphs}" FontSize="17"
-                                                               Foreground="{StaticResource Subtle}"
+                                                               Foreground="{DynamicResource Subtle}"
                                                                HorizontalAlignment="Center"
                                                                VerticalAlignment="Center" Text="&#xE7C3;">
                                                         <!-- Only while the shell icon is still being fetched -->
@@ -336,10 +561,10 @@
                                                 <StackPanel Grid.Column="1" VerticalAlignment="Center"
                                                             Margin="8,0,4,0" MaxWidth="96">
                                                     <TextBlock Text="{Binding Name}" FontSize="11"
-                                                               Foreground="{StaticResource Fg}"
+                                                               Foreground="{DynamicResource Fg}"
                                                                TextTrimming="CharacterEllipsis"/>
                                                     <TextBlock Text="{Binding SizeText}" FontSize="9"
-                                                               Foreground="{StaticResource Subtle}"
+                                                               Foreground="{DynamicResource Subtle}"
                                                                TextTrimming="CharacterEllipsis"/>
                                                 </StackPanel>
 
@@ -388,7 +613,7 @@
 
                                         <DataTemplate.Triggers>
                                             <Trigger SourceName="chip" Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="chip" Property="Background" Value="#2BFFFFFF"/>
+                                                <Setter TargetName="chip" Property="Background" Value="{DynamicResource Overlay3}"/>
                                                 <Setter TargetName="actions" Property="Visibility" Value="Visible"/>
                                             </Trigger>
                                         </DataTemplate.Triggers>
@@ -405,45 +630,16 @@
                 </Grid>
 
                 <!-- Drop target feedback, drawn over everything while a drag is overhead -->
-                <Border x:Name="DropOverlay" CornerRadius="20" Background="#335AAAFF"
-                        BorderBrush="#FF5AAAFF" BorderThickness="2" Visibility="Collapsed"
+                <Border x:Name="DropOverlay" CornerRadius="20" Background="{DynamicResource DropFill}"
+                        BorderBrush="{DynamicResource DropBorder}" BorderThickness="2" Visibility="Collapsed"
                         IsHitTestVisible="False">
                     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                         <TextBlock FontFamily="{StaticResource Glyphs}" Text="&#xE8DE;" FontSize="20"
-                                   Foreground="{StaticResource Fg}" HorizontalAlignment="Center"/>
+                                   Foreground="{DynamicResource Fg}" HorizontalAlignment="Center"/>
                         <TextBlock Text="Drop to keep on the notch" FontSize="12" Margin="0,6,0,0"
-                                   Foreground="{StaticResource Fg}" HorizontalAlignment="Center"/>
+                                   Foreground="{DynamicResource Fg}" HorizontalAlignment="Center"/>
                     </StackPanel>
                 </Border>
-
-                <!-- Clipboard history popup -->
-                <Popup x:Name="ClipPopup" PlacementTarget="{Binding ElementName=ClipToggle}" Placement="Bottom"
-                       IsOpen="{Binding ClipboardOpen}" AllowsTransparency="True" StaysOpen="True"
-                       HorizontalOffset="-180" VerticalOffset="6">
-                    <Border Background="{StaticResource IslandBg}" CornerRadius="12" Padding="6" Width="260"
-                            MaxHeight="220">
-                        <Border.Effect>
-                            <DropShadowEffect BlurRadius="20" ShadowDepth="0" Opacity="0.5" Color="#000000"/>
-                        </Border.Effect>
-                        <ScrollViewer VerticalScrollBarVisibility="Auto">
-                            <ItemsControl ItemsSource="{Binding ClipboardHistory}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Button HorizontalContentAlignment="Left"
-                                                Command="{Binding DataContext.CopyClipCommand,
-                                                          RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                CommandParameter="{Binding}"
-                                                Background="Transparent" BorderThickness="0" Padding="8,6"
-                                                Foreground="{StaticResource Fg}" Cursor="Hand">
-                                            <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis"
-                                                       MaxWidth="230" FontSize="12"/>
-                                        </Button>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </ScrollViewer>
-                    </Border>
-                </Popup>
             </Grid>
         </Border>
     </Grid>

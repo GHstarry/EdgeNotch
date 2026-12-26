@@ -11,6 +11,18 @@ namespace EdgeNotch.Models
         HoverOrClick // hover opens it; a click pins it open until clicked again
     }
 
+    /// <summary>Which palette the notch, dock and settings window draw themselves with.</summary>
+    public enum AppTheme
+    {
+        Dark,       // the original: near-black glass with a little wallpaper showing through
+        OledBlack,  // fully opaque #000000, so OLED pixels are genuinely off
+        Light,      // light frosted glass
+        Slate,      // cool blue-grey glass
+        Dusk,       // warm plum glass
+        Sepia,      // warm paper
+        Transparent // see-through; the rim and shadow carry the shape
+    }
+
     public enum TaskbarMode
     {
         Normal,      // leave the taskbar alone
@@ -25,15 +37,30 @@ namespace EdgeNotch.Models
     {
         // General
         public bool RunAtStartup { get; set; } = false;
+        public AppTheme Theme { get; set; } = AppTheme.Dark;
+
+        /// <summary>
+        /// Overrides whichever accent the chosen theme ships with, as "#AARRGGBB".
+        /// null leaves the theme's own accent alone.
+        /// </summary>
+        public string? AccentColor { get; set; }
         public bool ShowNotch { get; set; } = true;
 
         // Notch modules
         public bool ModuleMedia { get; set; } = true;
         public bool ModuleClock { get; set; } = true;
-        public bool ModuleWidgets { get; set; } = true;        // volume + brightness + timer + clipboard
+        public bool ModuleWidgets { get; set; } = true;        // volume + brightness + timer
+
+        /// <summary>
+        /// Put the track and how far through it is on the closed notch, in place of the clock.
+        /// Only applies while something is actually playing; otherwise the clock stays.
+        /// </summary>
+        public bool CollapsedMedia { get; set; } = true;
+
+        /// <summary>The closed notch grows to this while it's showing a track.</summary>
+        public double NotchCollapsedMediaWidth { get; set; } = 300;
+        public double NotchCollapsedMediaHeight { get; set; } = 48;
         public bool Use24HourClock { get; set; } = false;
-        public bool ClipboardHistoryEnabled { get; set; } = true;
-        public int ClipboardHistoryMax { get; set; } = 12;
 
         /// <summary>Drop files on the notch to park them; they're kept in shelf.json.</summary>
         public bool ModuleFileShelf { get; set; } = true;
@@ -51,16 +78,11 @@ namespace EdgeNotch.Models
         public double NotchExpandedWidth { get; set; } = 420;
         public double NotchExpandedHeight { get; set; } = 190;
 
-        /// <summary>
-        /// px from the top edge. At 0 the notch sits flush against it and only its bottom
-        /// corners are rounded, so it reads as part of the screen edge rather than a floating pill.
-        /// </summary>
-        public int NotchTopOffset { get; set; } = 0;
         public NotchExpandTrigger NotchExpandTrigger { get; set; } = NotchExpandTrigger.Hover;
 
         /// <summary>
         /// Merged into the top edge of the screen. Drag the notch away from the edge to float
-        /// it; drag it back up and it re-docks. NotchTopOffset only applies while docked.
+        /// it; drag it back up and it re-docks.
         /// </summary>
         public bool NotchDocked { get; set; } = true;
 
@@ -118,7 +140,6 @@ namespace EdgeNotch.Models
         // Dock widget modules (the left pill). Weather is the only part of EdgeNotch that
         // reaches the network, and wttr.in locates you by IP, so it stays off by default.
         public bool DockModuleSystemMonitor { get; set; } = true;
-        public bool DockModuleClipboard { get; set; } = true;
         public bool DockModuleWeather { get; set; } = false;
         public double DockPillHeight { get; set; } = 48;
         public double DockIconSize { get; set; } = 32;

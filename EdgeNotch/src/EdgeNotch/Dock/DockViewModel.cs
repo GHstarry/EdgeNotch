@@ -23,7 +23,6 @@ namespace EdgeNotch.Dock
         private readonly NetworkStatusService _network;
         private readonly SystemMonitorService _monitor;
         private readonly WeatherService _weather;
-        private readonly ClipboardHistoryService _clipboard;
         private readonly IconService _icons;
         private readonly DispatcherTimer _clock;
         /// <summary>FileSystemWatcher events arrive on a pool thread, so rebuilds marshal through this.</summary>
@@ -38,7 +37,7 @@ namespace EdgeNotch.Dock
                              ShellCommandService shell, PinnedAppsService pinned,
                              WindowListService windows, InputLanguageService language,
                              NetworkStatusService network, SystemMonitorService monitor,
-                             WeatherService weather, ClipboardHistoryService clipboard,
+                             WeatherService weather,
                              IconService icons, int monitorIndex)
         {
             MonitorIndex = monitorIndex;
@@ -51,7 +50,6 @@ namespace EdgeNotch.Dock
             _network = network;
             _monitor = monitor;
             _weather = weather;
-            _clipboard = clipboard;
             _icons = icons;
 
             ToggleMuteCommand = new RelayCommand(() => _audio.ToggleMute());
@@ -66,10 +64,6 @@ namespace EdgeNotch.Dock
             TrayOverflowCommand = new RelayCommand(() => _shell.OpenTrayOverflow());
             SwitchLanguageCommand = new RelayCommand(() => _shell.SwitchInputLanguage());
             ToggleImeCommand = new RelayCommand(() => _language.ToggleImeMode());
-            CopyClipCommand = new RelayCommand(p =>
-            {
-                if (p is string s) { _clipboard.CopyBack(s); ClipboardOpen = false; }
-            });
 
             _audio.Updated += (_, _) => ApplyAudio();
             _pinned.Changed += (_, _) => _dispatcher.BeginInvoke(RebuildItems);
@@ -170,13 +164,6 @@ namespace EdgeNotch.Dock
                 ? $"{_weather.Description} · {_weather.Location}"
                 : "Weather unavailable";
         }
-
-        // ---- Clipboard widget ----
-        public bool ShowClipboard => _settings.DockModuleClipboard && _settings.ClipboardHistoryEnabled;
-        public ObservableCollection<string> ClipboardHistory => _clipboard.History;
-
-        private bool _clipboardOpen;
-        public bool ClipboardOpen { get => _clipboardOpen; set => Set(ref _clipboardOpen, value); }
 
         // ---- Input language ----
         private string _languageText = "";
@@ -435,7 +422,6 @@ namespace EdgeNotch.Dock
             Raise(nameof(ShowRightPill));
             Raise(nameof(ShowMonitor));
             Raise(nameof(ShowWeather));
-            Raise(nameof(ShowClipboard));
             _weather.SetEnabled(settings.DockModuleWeather);
             TickClock();
             RebuildItems();
@@ -505,6 +491,5 @@ namespace EdgeNotch.Dock
         public RelayCommand TrayOverflowCommand { get; }
         public RelayCommand SwitchLanguageCommand { get; }
         public RelayCommand ToggleImeCommand { get; }
-        public RelayCommand CopyClipCommand { get; }
     }
 }

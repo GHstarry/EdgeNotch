@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
+using System.Windows.Media;
 using EdgeNotch.Dock;
 using EdgeNotch.Models;
 using EdgeNotch.Notch;
@@ -20,7 +21,6 @@ namespace EdgeNotch
         private MediaService _media = null!;
         private AudioService _audio = null!;
         private BrightnessService _brightness = null!;
-        private ClipboardHistoryService _clipboard = null!;
         private FileShelfService _shelf = null!;
         private TaskbarStyler _taskbar = null!;
         private TaskbarAutoHideService _autoHide = null!;
@@ -64,6 +64,9 @@ namespace EdgeNotch
             _settingsService.ApplyAutostart();
             var s = _settingsService.Settings;
 
+            // Before any window exists, so nothing is ever painted in the wrong palette.
+            ApplyTheme(s);
+
             // If a previous run died with the taskbar auto-hidden, put it back before anything else.
             _autoHide = new TaskbarAutoHideService();
             _autoHide.RecoverIfStranded();
@@ -72,7 +75,6 @@ namespace EdgeNotch
             _media = new MediaService();
             _audio = new AudioService();
             _brightness = new BrightnessService();
-            _clipboard = new ClipboardHistoryService();
             _shelf = new FileShelfService();
             _taskbar = new TaskbarStyler(s);
             _shell = new ShellCommandService();
@@ -85,7 +87,7 @@ namespace EdgeNotch
             _icons = new IconService();
             _tray = new TrayIconService();
 
-            _notchVm = new NotchViewModel(s, _media, _audio, _brightness, _clipboard, _shelf, _icons);
+            _notchVm = new NotchViewModel(s, _media, _audio, _brightness, _shelf, _icons);
             _notchVm.TimerElapsed += (_, _) => _tray.ShowBalloon("EdgeNotch", "Timer finished.");
 
             _tray.OpenSettings += (_, _) => ShowSettings();
@@ -95,7 +97,6 @@ namespace EdgeNotch
 
             // Start backends.
             _audio.Start();
-            _clipboard.Start(s.ClipboardHistoryEnabled, s.ClipboardHistoryMax);
             _taskbar.Start();
             _pinned.Start();
             _windows.Start();
@@ -156,7 +157,7 @@ namespace EdgeNotch
                 foreach (int index in wanted)
                 {
                     var vm = new DockViewModel(s, _audio, _shell, _pinned, _windows,
-                                               _language, _network, _monitor, _weather, _clipboard,
+                                               _language, _network, _monitor, _weather,
                                                _icons, index);
                     vm.OrderChanged += (_, _) => _settingsService.Save();
                     vm.Start();
@@ -217,13 +218,60 @@ namespace EdgeNotch
             _settingsWindow.Activate();
         }
 
+        /// <summary>
+        /// Swaps the palette the whole app draws with. Every themed value is reached through
+        /// DynamicResource, so replacing the dictionary repaints the open windows in place --
+        /// no rebuilding, and the notch doesn't blink or lose its position.
+        /// </summary>
+        private void ApplyTheme(AppSettings s)
+        {
+            var uri = new Uri($"Themes/{s.Theme}.xaml", UriKind.Relative);
+            var dicts = Resources.MergedDictionaries;
+            try
+            {
+                var loaded = (ResourceDictionary)LoadComponent(uri);
+                if (dicts.Count > 0) dicts[0] = loaded; else dicts.Add(loaded);
+            }
+            catch { /* a missing theme file shouldn't take the app down; keep the current one */ }
+
+            ApplyAccent(s.AccentColor);
+        }
+
+        /// <summary>
+        /// Paints the user's accent over the theme's own. Safe to do in place because the theme
+        /// dictionary is reloaded from disk on every ApplyTheme, so this never compounds.
+        /// </summary>
+        private void ApplyAccent(string? hex)
+        {
+            if (string.IsNullOrWhiteSpace(hex)) return;      // the theme's accent stands
+            if (Resources.MergedDictionaries.Count == 0) return;
+
+            try
+            {
+                var c = (Color)ColorConverter.ConvertFromString(hex);
+                var dict = Resources.MergedDictionaries[0];
+
+                dict["Accent"] = Frozen(c);
+                dict["DropBorder"] = Frozen(c);
+                dict["DropFill"] = Frozen(Color.FromArgb(0x3D, c.R, c.G, c.B));
+            }
+            catch { /* a bad hex just leaves the theme's accent in place */ }
+        }
+
+        private static SolidColorBrush Frozen(Color c)
+        {
+            var b = new SolidColorBrush(c);
+            b.Freeze();
+            return b;
+        }
+
         /// <summary>Called by the settings window after the user applies changes.</summary>
         private void ApplySettings()
         {
             var s = _settingsService.Settings;
             _settingsService.ApplyAutostart();
+            ApplyTheme(s);
             _taskbar.UpdateSettings(s);
-            _clipboard.UpdateConfig(s.ClipboardHistoryEnabled, s.ClipboardHistoryMax);
 
             if (s.ShowNotch) ShowNotch(); else HideNotch();
             _notch?.ApplySettings(s);
@@ -241,7 +289,6 @@ namespace EdgeNotch
             try { _tray?.Dispose(); } catch { }
             try { _media?.Dispose(); } catch { }
             try { _audio?.Dispose(); } catch { }
-            try { _clipboard?.Dispose(); } catch { }
             try { DestroyDocks(); } catch { }
             try { _pinned?.Dispose(); } catch { }
             try { _windows?.Dispose(); } catch { }  // UnhookWinEvent

@@ -64,6 +64,27 @@ namespace EdgeNotch.Services
 
         private void OnChanged(GlobalSystemMediaTransportControlsSession sender, object args) => _ = RefreshAsync();
 
+        /// <summary>
+        /// Reads just the timeline, cheaply and synchronously. Players raise
+        /// TimelinePropertiesChanged only when they feel like it, so anything that needs the
+        /// position or the end time to be current has to come and ask rather than wait to be
+        /// told. Doing it through RefreshAsync instead would re-decode the artwork every time.
+        /// </summary>
+        public bool TryGetTimeline(out TimeSpan position, out TimeSpan duration)
+        {
+            position = TimeSpan.Zero;
+            duration = TimeSpan.Zero;
+            try
+            {
+                var t = _session?.GetTimelineProperties();
+                if (t == null) return false;
+                position = t.Position;
+                duration = t.EndTime;
+                return true;
+            }
+            catch { return false; }
+        }
+
         public async Task RefreshAsync()
         {
             if (_session == null)

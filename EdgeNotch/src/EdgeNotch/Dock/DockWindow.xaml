@@ -15,15 +15,11 @@
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
 
-        <SolidColorBrush x:Key="PillBg" Color="#F0131316"/>
-        <SolidColorBrush x:Key="Fg" Color="#FFFFFFFF"/>
-        <SolidColorBrush x:Key="Subtle" Color="#FF9AA0A6"/>
-        <SolidColorBrush x:Key="Accent" Color="#FF5AAAFF"/>
         <FontFamily x:Key="Glyphs">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
         <!-- Round icon button, matching the notch's transport buttons. -->
         <Style x:Key="IconButton" TargetType="Button">
-            <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="FontFamily" Value="{StaticResource Glyphs}"/>
@@ -39,10 +35,10 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="bd" Property="Background" Value="#22FFFFFF"/>
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource Overlay3}"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="bd" Property="Background" Value="#33FFFFFF"/>
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource Overlay4}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -75,10 +71,10 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="bd" Property="Background" Value="#1FFFFFFF"/>
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource Overlay3}"/>
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="bd" Property="Background" Value="#2EFFFFFF"/>
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource Overlay4}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -113,7 +109,7 @@
                                 <Border CornerRadius="6">
                                     <Border.Style>
                                         <Style TargetType="Border">
-                                            <Setter Property="Background" Value="#20FFFFFF"/>
+                                            <Setter Property="Background" Value="{DynamicResource Overlay2}"/>
                                             <Setter Property="Visibility" Value="Collapsed"/>
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding Icon}" Value="{x:Null}">
@@ -129,15 +125,15 @@
 
                             <Border Height="3" Width="14" CornerRadius="2"
                                     VerticalAlignment="Bottom" HorizontalAlignment="Center"
-                                    Background="{StaticResource Accent}"
+                                    Background="{DynamicResource Accent}"
                                     Visibility="{Binding IsRunning, Converter={StaticResource BoolToVis}}"/>
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="bd" Property="Background" Value="#22FFFFFF"/>
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource Overlay3}"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="bd" Property="Background" Value="#33FFFFFF"/>
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource Overlay4}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -154,25 +150,25 @@
             <Setter Property="Background">
                 <Setter.Value>
                     <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                        <GradientStop Color="#D32A2A31" Offset="0"/>
-                        <GradientStop Color="#DE1B1B21" Offset="0.55"/>
-                        <GradientStop Color="#E6101014" Offset="1"/>
+                        <GradientStop Color="{DynamicResource PillTopColor}" Offset="0"/>
+                        <GradientStop Color="{DynamicResource PillMidColor}" Offset="0.55"/>
+                        <GradientStop Color="{DynamicResource PillBottomColor}" Offset="1"/>
                     </LinearGradientBrush>
                 </Setter.Value>
             </Setter>
             <Setter Property="BorderBrush">
                 <Setter.Value>
                     <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                        <GradientStop Color="#45FFFFFF" Offset="0"/>
-                        <GradientStop Color="#14FFFFFF" Offset="0.45"/>
-                        <GradientStop Color="#0AFFFFFF" Offset="1"/>
+                        <GradientStop Color="{DynamicResource RimTopColor}" Offset="0"/>
+                        <GradientStop Color="{DynamicResource RimMidColor}" Offset="0.45"/>
+                        <GradientStop Color="{DynamicResource RimBottomColor}" Offset="1"/>
                     </LinearGradientBrush>
                 </Setter.Value>
             </Setter>
             <Setter Property="Effect">
                 <Setter.Value>
                     <DropShadowEffect BlurRadius="16" ShadowDepth="2" Direction="270"
-                                      Opacity="0.5" Color="#000000"/>
+                                      Opacity="{DynamicResource ShadowOpacity}" Color="{DynamicResource ShadowColor}"/>
                 </Setter.Value>
             </Setter>
         </Style>
@@ -182,19 +178,19 @@
             <Setter Property="CornerRadius" Value="14"/>
             <Setter Property="Padding" Value="14"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="BorderBrush" Value="#26FFFFFF"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource CardRim}"/>
             <Setter Property="Background">
                 <Setter.Value>
                     <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                        <GradientStop Color="#F52A2A31" Offset="0"/>
-                        <GradientStop Color="#F8141419" Offset="1"/>
+                        <GradientStop Color="{DynamicResource CardTopColor}" Offset="0"/>
+                        <GradientStop Color="{DynamicResource CardBottomColor}" Offset="1"/>
                     </LinearGradientBrush>
                 </Setter.Value>
             </Setter>
             <Setter Property="Effect">
                 <Setter.Value>
                     <DropShadowEffect BlurRadius="22" ShadowDepth="3" Direction="270"
-                                      Opacity="0.55" Color="#000000"/>
+                                      Opacity="{DynamicResource ShadowOpacity}" Color="{DynamicResource ShadowColor}"/>
                 </Setter.Value>
             </Setter>
         </Style>
@@ -211,10 +207,10 @@
                         Background="Transparent" ToolTip="{Binding WeatherDetail}"
                         Visibility="{Binding ShowWeather, Converter={StaticResource BoolToVis}}">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Path Data="{Binding WeatherIcon}" Stroke="{StaticResource Fg}"
+                        <Path Data="{Binding WeatherIcon}" Stroke="{DynamicResource Fg}"
                               StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                               Width="19" Height="19" Stretch="Uniform" VerticalAlignment="Center"/>
-                        <TextBlock Text="{Binding WeatherTemp}" Foreground="{StaticResource Fg}"
+                        <TextBlock Text="{Binding WeatherTemp}" Foreground="{DynamicResource Fg}"
                                    FontSize="12" FontWeight="SemiBold" Margin="5,0,0,0"
                                    VerticalAlignment="Center"/>
                     </StackPanel>
@@ -227,25 +223,16 @@
                               Visibility="{Binding ShowMonitor, Converter={StaticResource BoolToVis}}">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBlock FontFamily="{StaticResource Glyphs}" Text="&#xE950;" FontSize="14"
-                                   Foreground="{StaticResource Subtle}" VerticalAlignment="Center"/>
-                        <TextBlock Text="{Binding CpuText}" Foreground="{StaticResource Fg}" FontSize="11"
+                                   Foreground="{DynamicResource Subtle}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding CpuText}" Foreground="{DynamicResource Fg}" FontSize="11"
                                    FontWeight="SemiBold" Width="30" TextAlignment="Right"
                                    VerticalAlignment="Center" Margin="3,0,0,0"/>
                         <TextBlock FontFamily="{StaticResource Glyphs}" Text="&#xE964;" FontSize="14"
-                                   Foreground="{StaticResource Subtle}" VerticalAlignment="Center" Margin="7,0,0,0"/>
-                        <TextBlock Text="{Binding MemText}" Foreground="{StaticResource Fg}" FontSize="11"
+                                   Foreground="{DynamicResource Subtle}" VerticalAlignment="Center" Margin="7,0,0,0"/>
+                        <TextBlock Text="{Binding MemText}" Foreground="{DynamicResource Fg}" FontSize="11"
                                    FontWeight="SemiBold" Width="30" TextAlignment="Right"
                                    VerticalAlignment="Center" Margin="3,0,0,0"/>
                     </StackPanel>
-                </ToggleButton>
-
-                <!-- Clipboard -->
-                <ToggleButton x:Name="ClipToggle" Style="{StaticResource WidgetToggle}"
-                              IsChecked="{Binding ClipboardOpen, Mode=TwoWay}"
-                              ToolTip="Clipboard history"
-                              Visibility="{Binding ShowClipboard, Converter={StaticResource BoolToVis}}">
-                    <TextBlock FontFamily="{StaticResource Glyphs}" Text="&#xE77F;" FontSize="15"
-                               Foreground="{StaticResource Fg}" VerticalAlignment="Center"/>
                 </ToggleButton>
             </StackPanel>
         </Border>
@@ -256,66 +243,38 @@
                VerticalOffset="-10" HorizontalOffset="-6" PopupAnimation="Fade">
             <Border Style="{StaticResource Card}" Width="260">
                 <StackPanel>
-                    <TextBlock Text="System" Foreground="{StaticResource Subtle}" FontSize="11"
+                    <TextBlock Text="System" Foreground="{DynamicResource Subtle}" FontSize="11"
                                FontWeight="SemiBold" Margin="0,0,0,10"/>
 
                     <Grid Margin="0,0,0,4">
-                        <TextBlock Text="CPU" Foreground="{StaticResource Fg}" FontSize="12"/>
-                        <TextBlock Text="{Binding CpuText}" Foreground="{StaticResource Subtle}"
+                        <TextBlock Text="CPU" Foreground="{DynamicResource Fg}" FontSize="12"/>
+                        <TextBlock Text="{Binding CpuText}" Foreground="{DynamicResource Subtle}"
                                    FontSize="12" HorizontalAlignment="Right"/>
                     </Grid>
                     <ProgressBar Height="4" Minimum="0" Maximum="100"
                                  Value="{Binding CpuPercent, Mode=OneWay}"
-                                 Background="#1AFFFFFF" Foreground="{StaticResource Accent}"
+                                 Background="{DynamicResource Overlay2}" Foreground="{DynamicResource Accent}"
                                  BorderThickness="0" Margin="0,0,0,12"/>
 
                     <Grid Margin="0,0,0,4">
-                        <TextBlock Text="Memory" Foreground="{StaticResource Fg}" FontSize="12"/>
-                        <TextBlock Text="{Binding MemText}" Foreground="{StaticResource Subtle}"
+                        <TextBlock Text="Memory" Foreground="{DynamicResource Fg}" FontSize="12"/>
+                        <TextBlock Text="{Binding MemText}" Foreground="{DynamicResource Subtle}"
                                    FontSize="12" HorizontalAlignment="Right"/>
                     </Grid>
                     <ProgressBar Height="4" Minimum="0" Maximum="100"
                                  Value="{Binding MemPercent, Mode=OneWay}"
-                                 Background="#1AFFFFFF" Foreground="{StaticResource Accent}"
+                                 Background="{DynamicResource Overlay2}" Foreground="{DynamicResource Accent}"
                                  BorderThickness="0" Margin="0,0,0,3"/>
-                    <TextBlock Text="{Binding MemDetail}" Foreground="{StaticResource Subtle}"
+                    <TextBlock Text="{Binding MemDetail}" Foreground="{DynamicResource Subtle}"
                                FontSize="10" Margin="0,0,0,12"/>
 
-                    <TextBlock Text="Network" Foreground="{StaticResource Fg}" FontSize="12"/>
-                    <TextBlock Text="{Binding NetDetail}" Foreground="{StaticResource Subtle}"
+                    <TextBlock Text="Network" Foreground="{DynamicResource Fg}" FontSize="12"/>
+                    <TextBlock Text="{Binding NetDetail}" Foreground="{DynamicResource Subtle}"
                                FontSize="10" Margin="0,2,0,12"/>
 
-                    <TextBlock Text="Disk" Foreground="{StaticResource Fg}" FontSize="12"/>
-                    <TextBlock Text="{Binding DiskDetail}" Foreground="{StaticResource Subtle}"
+                    <TextBlock Text="Disk" Foreground="{DynamicResource Fg}" FontSize="12"/>
+                    <TextBlock Text="{Binding DiskDetail}" Foreground="{DynamicResource Subtle}"
                                FontSize="10" Margin="0,2,0,0"/>
-                </StackPanel>
-            </Border>
-        </Popup>
-
-        <Popup PlacementTarget="{Binding ElementName=ClipToggle}" Placement="Top"
-               IsOpen="{Binding ClipboardOpen}" AllowsTransparency="True" StaysOpen="False"
-               VerticalOffset="-10" HorizontalOffset="-6" PopupAnimation="Fade">
-            <Border Style="{StaticResource Card}" Width="300" MaxHeight="280">
-                <StackPanel>
-                    <TextBlock Text="Clipboard" Foreground="{StaticResource Subtle}" FontSize="11"
-                               FontWeight="SemiBold" Margin="0,0,0,8"/>
-                    <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="230">
-                        <ItemsControl ItemsSource="{Binding ClipboardHistory}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Button HorizontalContentAlignment="Left" Cursor="Hand"
-                                            Background="Transparent" BorderThickness="0" Padding="8,6"
-                                            Foreground="{StaticResource Fg}"
-                                            Command="{Binding DataContext.CopyClipCommand,
-                                                      RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                            CommandParameter="{Binding}">
-                                        <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis"
-                                                   MaxWidth="256" FontSize="12"/>
-                                    </Button>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
                 </StackPanel>
             </Border>
         </Popup>
@@ -331,7 +290,7 @@
                         Command="{Binding WidgetsCommand}" ToolTip="Widgets"
                         Visibility="{Binding ShowWidgetsButton, Converter={StaticResource BoolToVis}}"/>
 
-                <Border Width="1" Margin="6,10" Background="#1FFFFFFF"/>
+                <Border Width="1" Margin="6,10" Background="{DynamicResource Overlay3}"/>
 
                 <ItemsControl x:Name="AppsItems" ItemsSource="{Binding CenterItems}"
                               VerticalAlignment="Center"
@@ -389,9 +348,9 @@
                         Command="{Binding QuickSettingsCommand}" ToolTip="Quick settings"/>
 
                 <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="{Binding TimeText}" Foreground="{StaticResource Fg}"
+                    <TextBlock Text="{Binding TimeText}" Foreground="{DynamicResource Fg}"
                                FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Right"/>
-                    <TextBlock Text="{Binding DateText}" Foreground="{StaticResource Subtle}"
+                    <TextBlock Text="{Binding DateText}" Foreground="{DynamicResource Subtle}"
                                FontSize="10" HorizontalAlignment="Right"/>
                 </StackPanel>
 
