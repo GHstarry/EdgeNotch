@@ -68,6 +68,33 @@
             <Setter Property="IsMoveToPointEnabled" Value="True"/>
             <Setter Property="Height" Value="18"/>
         </Style>
+
+        <!-- Small square action on a shelf chip (remove / delete) -->
+        <Style x:Key="ChipAction" TargetType="Button">
+            <Setter Property="Foreground" Value="{StaticResource Subtle}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontFamily" Value="{StaticResource Glyphs}"/>
+            <Setter Property="FontSize" Value="9"/>
+            <Setter Property="Width" Value="18"/>
+            <Setter Property="Height" Value="18"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="5">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="#33FFFFFF"/>
+                                <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
     <!-- Root is click-through where there is no element (null background). -->
@@ -79,7 +106,10 @@
                 Background="{StaticResource IslandBg}"
                 CornerRadius="0,0,20,20"
                 Width="200" Height="34"
-                SnapsToDevicePixels="True">
+                SnapsToDevicePixels="True"
+                AllowDrop="True"
+                DragEnter="Island_DragEnter" DragOver="Island_DragOver"
+                DragLeave="Island_DragLeave" Drop="Island_Drop">
             <Border.Effect>
                 <DropShadowEffect BlurRadius="24" ShadowDepth="0" Opacity="0.55" Color="#000000"/>
             </Border.Effect>
@@ -92,7 +122,6 @@
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
                     <TextBlock Grid.Column="0" FontFamily="{StaticResource Glyphs}" FontSize="12"
@@ -103,11 +132,7 @@
                     <TextBlock Grid.Column="1" Text="{Binding TimeText}" Foreground="{StaticResource Fg}"
                                FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center"
                                VerticalAlignment="Center"
-                               Visibility="{Binding ShowClockBattery, Converter={StaticResource BoolToVis}}"/>
-
-                    <TextBlock Grid.Column="2" Text="{Binding BatteryText}" Foreground="{StaticResource Subtle}"
-                               FontSize="11" VerticalAlignment="Center"
-                               Visibility="{Binding ShowClockBattery, Converter={StaticResource BoolToVis}}"/>
+                               Visibility="{Binding ShowClock, Converter={StaticResource BoolToVis}}"/>
                 </Grid>
 
                 <!-- ===== Expanded panel ===== -->
@@ -116,6 +141,7 @@
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
                     <!-- Media row -->
@@ -159,23 +185,15 @@
                         </StackPanel>
                     </Grid>
 
-                    <!-- Clock + battery row -->
+                    <!-- Clock + date row -->
                     <Grid Grid.Row="1" Margin="0,10,0,6"
-                          Visibility="{Binding ShowClockBattery, Converter={StaticResource BoolToVis}}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                          Visibility="{Binding ShowClock, Converter={StaticResource BoolToVis}}">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="{Binding TimeText}" Foreground="{StaticResource Fg}"
                                        FontSize="22" FontWeight="SemiBold"/>
                             <TextBlock Text="{Binding DateText}" Foreground="{StaticResource Subtle}"
                                        FontSize="12" VerticalAlignment="Bottom" Margin="10,0,0,3"/>
                         </StackPanel>
-                        <Border Grid.Column="1" CornerRadius="8" Background="#1AFFFFFF" Padding="8,3"
-                                VerticalAlignment="Center">
-                            <TextBlock Text="{Binding BatteryText}" Foreground="{StaticResource Fg}" FontSize="12"/>
-                        </Border>
                     </Grid>
 
                     <!-- Widgets row -->
@@ -246,7 +264,157 @@
                                           Content="&#xE77F;" Width="26" Height="26" ToolTip="Clipboard history"/>
                         </Grid>
                     </Grid>
+                    <!-- ===== File shelf ===== -->
+                    <Grid Grid.Row="3" Margin="0,8,0,0"
+                          Visibility="{Binding ShowFileShelf, Converter={StaticResource BoolToVis}}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Empty state doubles as the "you can drop here" hint -->
+                        <Border Grid.Column="0" Grid.ColumnSpan="2" Height="44" CornerRadius="8"
+                                BorderBrush="#33FFFFFF" BorderThickness="1" Background="#0CFFFFFF"
+                                Visibility="{Binding ShelfEmpty, Converter={StaticResource BoolToVis}}">
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center"
+                                        VerticalAlignment="Center">
+                                <TextBlock FontFamily="{StaticResource Glyphs}" Text="&#xE8DE;" FontSize="13"
+                                           Foreground="{StaticResource Subtle}" VerticalAlignment="Center"/>
+                                <TextBlock Text="Drop files here to keep them handy" FontSize="11"
+                                           Foreground="{StaticResource Subtle}" Margin="8,0,0,0"
+                                           VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+
+                        <ScrollViewer Grid.Column="0" HorizontalScrollBarVisibility="Auto"
+                                      VerticalScrollBarVisibility="Disabled"
+                                      Visibility="{Binding ShelfEmpty, Converter={StaticResource InvBoolToVis}}">
+                            <ItemsControl x:Name="ShelfItemsControl" ItemsSource="{Binding ShelfItems}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border x:Name="chip" Height="44" CornerRadius="8" Padding="7,0"
+                                                Margin="0,0,6,0" Background="#18FFFFFF" Cursor="Hand"
+                                                ToolTip="{Binding Tooltip}"
+                                                Tag="{Binding DataContext,
+                                                      RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                MouseLeftButtonUp="Shelf_ItemClick"
+                                                PreviewMouseLeftButtonDown="Shelf_ItemMouseDown"
+                                                PreviewMouseMove="Shelf_ItemMouseMove">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+
+                                                <Grid Grid.Column="0" Width="24" Height="24"
+                                                      VerticalAlignment="Center">
+                                                    <TextBlock FontFamily="{StaticResource Glyphs}" FontSize="17"
+                                                               Foreground="{StaticResource Subtle}"
+                                                               HorizontalAlignment="Center"
+                                                               VerticalAlignment="Center" Text="&#xE7C3;">
+                                                        <!-- Only while the shell icon is still being fetched -->
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding Icon}" Value="{x:Null}">
+                                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                    <Image Source="{Binding Icon}" Stretch="Uniform"/>
+                                                </Grid>
+
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center"
+                                                            Margin="8,0,4,0" MaxWidth="96">
+                                                    <TextBlock Text="{Binding Name}" FontSize="11"
+                                                               Foreground="{StaticResource Fg}"
+                                                               TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="{Binding SizeText}" FontSize="9"
+                                                               Foreground="{StaticResource Subtle}"
+                                                               TextTrimming="CharacterEllipsis"/>
+                                                </StackPanel>
+
+                                                <!-- Revealed on hover so the chips stay calm at rest -->
+                                                <StackPanel x:Name="actions" Grid.Column="2"
+                                                            VerticalAlignment="Center" Visibility="Hidden">
+                                                    <Button Style="{StaticResource ChipAction}" Content="&#xE711;"
+                                                            ToolTip="Take off the shelf (keeps the file)"
+                                                            Command="{Binding DataContext.RemoveShelfItemCommand,
+                                                                      RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                            CommandParameter="{Binding}"/>
+                                                    <Button Style="{StaticResource ChipAction}" Content="&#xE74D;"
+                                                            ToolTip="Delete the file (to the Recycle Bin)"
+                                                            Command="{Binding DataContext.DeleteShelfItemCommand,
+                                                                      RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                            CommandParameter="{Binding}"/>
+                                                </StackPanel>
+                                            </Grid>
+
+                                            <Border.ContextMenu>
+                                                <ContextMenu>
+                                                    <MenuItem Header="Open"
+                                                              Command="{Binding PlacementTarget.Tag.OpenShelfItemCommand,
+                                                                        RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                              CommandParameter="{Binding PlacementTarget.DataContext,
+                                                                                 RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                                    <MenuItem Header="Show in folder"
+                                                              Command="{Binding PlacementTarget.Tag.RevealShelfItemCommand,
+                                                                        RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                              CommandParameter="{Binding PlacementTarget.DataContext,
+                                                                                 RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                                    <Separator/>
+                                                    <MenuItem Header="Take off the shelf"
+                                                              Command="{Binding PlacementTarget.Tag.RemoveShelfItemCommand,
+                                                                        RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                              CommandParameter="{Binding PlacementTarget.DataContext,
+                                                                                 RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                                    <MenuItem Header="Delete file (Recycle Bin)"
+                                                              Command="{Binding PlacementTarget.Tag.DeleteShelfItemCommand,
+                                                                        RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                              CommandParameter="{Binding PlacementTarget.DataContext,
+                                                                                 RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                                </ContextMenu>
+                                            </Border.ContextMenu>
+                                        </Border>
+
+                                        <DataTemplate.Triggers>
+                                            <Trigger SourceName="chip" Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="chip" Property="Background" Value="#2BFFFFFF"/>
+                                                <Setter TargetName="actions" Property="Visibility" Value="Visible"/>
+                                            </Trigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+
+                        <Button Grid.Column="1" Style="{StaticResource PresetButton}" Content="Clear" Width="46"
+                                Margin="6,0,0,0" ToolTip="Empty the shelf (keeps every file)"
+                                Command="{Binding ClearShelfCommand}"
+                                Visibility="{Binding ShelfEmpty, Converter={StaticResource InvBoolToVis}}"/>
+                    </Grid>
                 </Grid>
+
+                <!-- Drop target feedback, drawn over everything while a drag is overhead -->
+                <Border x:Name="DropOverlay" CornerRadius="20" Background="#335AAAFF"
+                        BorderBrush="#FF5AAAFF" BorderThickness="2" Visibility="Collapsed"
+                        IsHitTestVisible="False">
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock FontFamily="{StaticResource Glyphs}" Text="&#xE8DE;" FontSize="20"
+                                   Foreground="{StaticResource Fg}" HorizontalAlignment="Center"/>
+                        <TextBlock Text="Drop to keep on the notch" FontSize="12" Margin="0,6,0,0"
+                                   Foreground="{StaticResource Fg}" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
 
                 <!-- Clipboard history popup -->
                 <Popup x:Name="ClipPopup" PlacementTarget="{Binding ElementName=ClipToggle}" Placement="Bottom"

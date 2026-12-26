@@ -65,10 +65,12 @@ namespace EdgeNotch.Settings
             Chk24h.IsChecked = s.Use24HourClock;
 
             ChkMedia.IsChecked = s.ModuleMedia;
-            ChkClock.IsChecked = s.ModuleClockBattery;
+            ChkClock.IsChecked = s.ModuleClock;
             ChkWidgets.IsChecked = s.ModuleWidgets;
             ChkClipboard.IsChecked = s.ClipboardHistoryEnabled;
             TxtClipMax.Text = s.ClipboardHistoryMax.ToString();
+            ChkFileShelf.IsChecked = s.ModuleFileShelf;
+            TxtShelfMax.Text = s.FileShelfMax.ToString();
 
             CmbMonitor.Items.Clear();
             var screens = Forms.Screen.AllScreens;
@@ -215,10 +217,12 @@ namespace EdgeNotch.Settings
             s.Use24HourClock = Chk24h.IsChecked == true;
 
             s.ModuleMedia = ChkMedia.IsChecked == true;
-            s.ModuleClockBattery = ChkClock.IsChecked == true;
+            s.ModuleClock = ChkClock.IsChecked == true;
             s.ModuleWidgets = ChkWidgets.IsChecked == true;
             s.ClipboardHistoryEnabled = ChkClipboard.IsChecked == true;
             if (int.TryParse(TxtClipMax.Text, out var max)) s.ClipboardHistoryMax = Math.Clamp(max, 1, 100);
+            s.ModuleFileShelf = ChkFileShelf.IsChecked == true;
+            if (int.TryParse(TxtShelfMax.Text, out var shelfMax)) s.FileShelfMax = Math.Clamp(shelfMax, 1, 100);
 
             s.NotchMonitorIndex = Math.Max(0, CmbMonitor.SelectedIndex);
             s.NotchTopOffset = (int)SldTopOffset.Value;
@@ -249,6 +253,17 @@ namespace EdgeNotch.Settings
             s.TintR = (byte)SldR.Value;
             s.TintG = (byte)SldG.Value;
             s.TintB = (byte)SldB.Value;
+        }
+
+        /// <summary>Puts a notch that's been dragged somewhere awkward back on the top edge.</summary>
+        private void ResetNotchPosition_Click(object sender, RoutedEventArgs e)
+        {
+            var s = _service.Settings;
+            s.NotchDocked = true;
+            s.NotchCenterX = null;
+            s.NotchTop = null;
+            SaveNow();
+            ApplyNow();
         }
 
         private void Close_Click(object sender, RoutedEventArgs e) => Close();

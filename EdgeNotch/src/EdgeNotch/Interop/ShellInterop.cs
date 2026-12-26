@@ -177,5 +177,33 @@ namespace EdgeNotch.Interop
 
         [DllImport("user32.dll")]
         internal static extern int ReleaseDC(IntPtr hwnd, IntPtr hdc);
+
+        // ---- Recycle Bin ----
+
+        /// <summary>
+        /// Natural alignment, NOT packed: on x64 the fields sit at 8-byte boundaries, and
+        /// forcing Pack = 1 makes the shell read pFrom off the wrong offset and take the
+        /// process down with an access violation.
+        /// </summary>
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        internal struct SHFILEOPSTRUCT
+        {
+            public IntPtr hwnd;
+            public uint wFunc;
+            [MarshalAs(UnmanagedType.LPWStr)] public string pFrom;
+            [MarshalAs(UnmanagedType.LPWStr)] public string? pTo;
+            public ushort fFlags;
+            [MarshalAs(UnmanagedType.Bool)] public bool fAnyOperationsAborted;
+            public IntPtr hNameMappings;
+            [MarshalAs(UnmanagedType.LPWStr)] public string? lpszProgressTitle;
+        }
+
+        internal const uint FO_DELETE = 0x0003;
+        internal const ushort FOF_ALLOWUNDO = 0x0040;    // to the Recycle Bin, not straight out
+        internal const ushort FOF_NOCONFIRMATION = 0x0010;
+        internal const ushort FOF_WANTNUKEWARNING = 0x4000; // still warn if it CAN'T be recycled
+
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+        internal static extern int SHFileOperation(ref SHFILEOPSTRUCT op);
     }
 }

@@ -15,7 +15,6 @@ namespace EdgeNotch.Dock
     /// <summary>Bindable state for the dock's three pills.</summary>
     public sealed class DockViewModel : ObservableObject, IDisposable
     {
-        private readonly BatteryService _battery;
         private readonly AudioService _audio;
         private readonly ShellCommandService _shell;
         private readonly PinnedAppsService _pinned;
@@ -35,7 +34,7 @@ namespace EdgeNotch.Dock
         /// <summary>Which monitor this dock is on; drives per-monitor app filtering.</summary>
         public int MonitorIndex { get; }
 
-        public DockViewModel(AppSettings settings, BatteryService battery, AudioService audio,
+        public DockViewModel(AppSettings settings, AudioService audio,
                              ShellCommandService shell, PinnedAppsService pinned,
                              WindowListService windows, InputLanguageService language,
                              NetworkStatusService network, SystemMonitorService monitor,
@@ -44,7 +43,6 @@ namespace EdgeNotch.Dock
         {
             MonitorIndex = monitorIndex;
             _settings = settings;
-            _battery = battery;
             _audio = audio;
             _shell = shell;
             _pinned = pinned;
@@ -73,7 +71,6 @@ namespace EdgeNotch.Dock
                 if (p is string s) { _clipboard.CopyBack(s); ClipboardOpen = false; }
             });
 
-            _battery.Updated += (_, _) => ApplyBattery();
             _audio.Updated += (_, _) => ApplyAudio();
             _pinned.Changed += (_, _) => _dispatcher.BeginInvoke(RebuildItems);
             _windows.Changed += (_, _) => RebuildItems();
@@ -92,7 +89,6 @@ namespace EdgeNotch.Dock
         {
             TickClock();
             _clock.Start();
-            ApplyBattery();
             ApplyAudio();
             ApplyLanguage();
             ApplyNetwork();
@@ -459,21 +455,6 @@ namespace EdgeNotch.Dock
             var now = DateTime.Now;
             TimeText = now.ToString(_settings.Use24HourClock ? "HH:mm" : "h:mm tt");
             DateText = now.ToString("ddd, MMM d");
-        }
-
-        // ---- Battery ----
-        private string _batteryText = "";
-        public string BatteryText { get => _batteryText; private set => Set(ref _batteryText, value); }
-
-        private bool _hasBattery;
-        public bool HasBattery { get => _hasBattery; private set => Set(ref _hasBattery, value); }
-
-        private void ApplyBattery()
-        {
-            HasBattery = _battery.HasBattery;
-            BatteryText = !HasBattery
-                ? "AC"
-                : (_battery.Charging ? $"{_battery.Percent}% ⚡" : $"{_battery.Percent}%");
         }
 
         // ---- Audio ----

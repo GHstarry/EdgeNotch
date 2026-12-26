@@ -18,10 +18,10 @@ namespace EdgeNotch
         private SettingsService _settingsService = null!;
 
         private MediaService _media = null!;
-        private BatteryService _battery = null!;
         private AudioService _audio = null!;
         private BrightnessService _brightness = null!;
         private ClipboardHistoryService _clipboard = null!;
+        private FileShelfService _shelf = null!;
         private TaskbarStyler _taskbar = null!;
         private TaskbarAutoHideService _autoHide = null!;
         private ShellCommandService _shell = null!;
@@ -70,10 +70,10 @@ namespace EdgeNotch
             SystemEvents.SessionEnding += (_, _) => _autoHide.Restore(_docks.Count > 0 ? _docks[0].Handle : IntPtr.Zero);
 
             _media = new MediaService();
-            _battery = new BatteryService();
             _audio = new AudioService();
             _brightness = new BrightnessService();
             _clipboard = new ClipboardHistoryService();
+            _shelf = new FileShelfService();
             _taskbar = new TaskbarStyler(s);
             _shell = new ShellCommandService();
             _pinned = new PinnedAppsService();
@@ -85,7 +85,7 @@ namespace EdgeNotch
             _icons = new IconService();
             _tray = new TrayIconService();
 
-            _notchVm = new NotchViewModel(s, _media, _battery, _audio, _brightness, _clipboard);
+            _notchVm = new NotchViewModel(s, _media, _audio, _brightness, _clipboard, _shelf, _icons);
             _notchVm.TimerElapsed += (_, _) => _tray.ShowBalloon("EdgeNotch", "Timer finished.");
 
             _tray.OpenSettings += (_, _) => ShowSettings();
@@ -94,7 +94,6 @@ namespace EdgeNotch
             _tray.ExitRequested += (_, _) => Shutdown();
 
             // Start backends.
-            _battery.Start();
             _audio.Start();
             _clipboard.Start(s.ClipboardHistoryEnabled, s.ClipboardHistoryMax);
             _taskbar.Start();
@@ -113,7 +112,13 @@ namespace EdgeNotch
 
         private void ShowNotch()
         {
-            _notch ??= new NotchWindow(_notchVm, _settingsService.Settings);
+            if (_notch == null)
+            {
+                _notch = new NotchWindow(_notchVm, _settingsService.Settings);
+                // Dragging the notch writes straight into the live settings object; this is
+                // what gets the new position onto disk once the drag settles.
+                _notch.PositionChanged += (_, _) => _settingsService.Save();
+            }
             _notch.Show();
         }
 
@@ -150,7 +155,7 @@ namespace EdgeNotch
                 DestroyDocks();
                 foreach (int index in wanted)
                 {
-                    var vm = new DockViewModel(s, _battery, _audio, _shell, _pinned, _windows,
+                    var vm = new DockViewModel(s, _audio, _shell, _pinned, _windows,
                                                _language, _network, _monitor, _weather, _clipboard,
                                                _icons, index);
                     vm.OrderChanged += (_, _) => _settingsService.Save();
@@ -235,7 +240,6 @@ namespace EdgeNotch
             try { _taskbar?.Dispose(); } catch { }   // restores the taskbar to Normal
             try { _tray?.Dispose(); } catch { }
             try { _media?.Dispose(); } catch { }
-            try { _battery?.Dispose(); } catch { }
             try { _audio?.Dispose(); } catch { }
             try { _clipboard?.Dispose(); } catch { }
             try { DestroyDocks(); } catch { }

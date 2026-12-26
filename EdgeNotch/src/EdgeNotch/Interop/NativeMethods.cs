@@ -340,6 +340,10 @@ namespace EdgeNotch.Interop
         [DllImport("user32.dll")]
         internal static extern IntPtr MonitorFromPoint(POINT pt, uint flags);
 
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool GetCursorPos(out POINT pt);
+
         [DllImport("shcore.dll")]
         internal static extern int GetDpiForMonitor(IntPtr hmon, MONITOR_DPI_TYPE type, out uint dpiX, out uint dpiY);
     }

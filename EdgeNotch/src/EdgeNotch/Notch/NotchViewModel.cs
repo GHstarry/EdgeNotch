@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -13,10 +15,11 @@ namespace EdgeNotch.Notch
     public sealed class NotchViewModel : ObservableObject, IDisposable
     {
         private readonly MediaService _media;
-        private readonly BatteryService _battery;
         private readonly AudioService _audio;
         private readonly BrightnessService _brightness;
         private readonly ClipboardHistoryService _clipboard;
+        private readonly FileShelfService _shelf;
+        private readonly IconService _icons;
         private readonly DispatcherTimer _clock;
         private readonly DispatcherTimer _countdown;
 
@@ -27,17 +30,19 @@ namespace EdgeNotch.Notch
         public NotchViewModel(
             AppSettings settings,
             MediaService media,
-            BatteryService battery,
             AudioService audio,
             BrightnessService brightness,
-            ClipboardHistoryService clipboard)
+            ClipboardHistoryService clipboard,
+            FileShelfService shelf,
+            IconService icons)
         {
             _settings = settings;
             _media = media;
-            _battery = battery;
             _audio = audio;
             _brightness = brightness;
             _clipboard = clipboard;
+            _shelf = shelf;
+            _icons = icons;
 
             PlayPauseCommand = new RelayCommand(() => _media.TogglePlayPause());
             NextCommand = new RelayCommand(() => _media.Next());
@@ -50,10 +55,21 @@ namespace EdgeNotch.Notch
             });
             ToggleTimerCommand = new RelayCommand(ToggleTimer);
             ResetTimerCommand = new RelayCommand(ResetTimer);
+            OpenShelfItemCommand = new RelayCommand(p => { if (p is ShelfItem i) _shelf.Open(i.Path); });
+            RevealShelfItemCommand = new RelayCommand(p => { if (p is ShelfItem i) _shelf.RevealInExplorer(i.Path); });
+            RemoveShelfItemCommand = new RelayCommand(p => { if (p is ShelfItem i) _shelf.Remove(i.Path); });
+            DeleteShelfItemCommand = new RelayCommand(p =>
+            {
+                if (p is ShelfItem i) _shelf.Delete(i.Path, ShelfDialogOwner);
+            });
+            ClearShelfCommand = new RelayCommand(() =>
+            {
+                foreach (var i in ShelfItems.ToList()) _shelf.Remove(i.Path);
+            });
 
             _media.SnapshotChanged += (_, snap) => ApplyMedia(snap);
-            _battery.Updated += (_, _) => ApplyBattery();
             _audio.Updated += (_, _) => ApplyAudio();
+            _shelf.Changed += (_, _) => RebuildShelf();
 
             _clock = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
             _clock.Tick += (_, _) => TickClock();
@@ -69,30 +85,35 @@ namespace EdgeNotch.Notch
             TickClock();
             _clock.Start();
             ApplyMedia(_media.Current);
-            ApplyBattery();
             _brightness.Refresh();
             BrightnessSupported = _brightness.Supported;
             if (BrightnessSupported) _brightnessValue = _brightness.Current;
             Raise(nameof(BrightnessSupported));
             Raise(nameof(Brightness));
             ApplyAudio();
+            _shelf.SetMax(_settings.FileShelfMax);
+            _shelf.Load();
+            RebuildShelf();
         }
 
         public void ApplySettings(AppSettings settings)
         {
             _settings = settings;
             Raise(nameof(ShowMedia));
-            Raise(nameof(ShowClockBattery));
+            Raise(nameof(ShowClock));
             Raise(nameof(ShowWidgets));
             Raise(nameof(ShowClipboard));
+            Raise(nameof(ShowFileShelf));
+            _shelf.SetMax(settings.FileShelfMax);
             TickClock();
         }
 
         // ---- Module visibility ----
         public bool ShowMedia => _settings.ModuleMedia;
-        public bool ShowClockBattery => _settings.ModuleClockBattery;
+        public bool ShowClock => _settings.ModuleClock;
         public bool ShowWidgets => _settings.ModuleWidgets;
         public bool ShowClipboard => _settings.ModuleWidgets && _settings.ClipboardHistoryEnabled;
+        public bool ShowFileShelf => _settings.ModuleFileShelf;
 
         // ---- Clock ----
         private string _timeText = "";
@@ -140,29 +161,6 @@ namespace EdgeNotch.Notch
                 ? Math.Clamp(snap.Position.TotalSeconds / snap.Duration.TotalSeconds, 0, 1) * 100.0
                 : 0;
             Raise(nameof(PlayGlyph));
-        }
-
-        // ---- Battery ----
-        private string _batteryText = "";
-        public string BatteryText { get => _batteryText; private set => Set(ref _batteryText, value); }
-
-        private int _batteryPercent;
-        public int BatteryPercent { get => _batteryPercent; private set => Set(ref _batteryPercent, value); }
-
-        private bool _hasBattery;
-        public bool HasBattery { get => _hasBattery; private set => Set(ref _hasBattery, value); }
-
-        private bool _charging;
-        public bool Charging { get => _charging; private set => Set(ref _charging, value); }
-
-        private void ApplyBattery()
-        {
-            HasBattery = _battery.HasBattery;
-            BatteryPercent = _battery.Percent;
-            Charging = _battery.Charging;
-            BatteryText = !HasBattery
-                ? "AC"
-                : (_battery.Charging ? $"{_battery.Percent}% ⚡" : $"{_battery.Percent}%");
         }
 
         // ---- Audio ----
@@ -260,6 +258,51 @@ namespace EdgeNotch.Notch
         private void UpdateTimerDisplay()
             => TimerDisplay = $"{(int)_remaining.TotalMinutes:00}:{_remaining.Seconds:00}";
 
+        // ---- File shelf ----
+
+        public ObservableCollection<ShelfItem> ShelfItems { get; } = new();
+
+        /// <summary>
+        /// The notch window's HWND, so the shell's Recycle Bin prompts parent to it instead of
+        /// opening behind everything. Set by the window once it has a handle.
+        /// </summary>
+        public IntPtr ShelfDialogOwner { get; set; }
+
+        private bool _shelfEmpty = true;
+        public bool ShelfEmpty { get => _shelfEmpty; private set => Set(ref _shelfEmpty, value); }
+
+        /// <summary>Adds dropped paths; returns false when nothing new landed.</summary>
+        public bool AddToShelf(IEnumerable<string> paths) => _shelf.Add(paths) > 0;
+
+        /// <summary>
+        /// Clears out chips whose file has been moved or deleted elsewhere since. Called when
+        /// the notch opens rather than on a timer -- nobody can see a stale chip while it's shut.
+        /// </summary>
+        public void RefreshShelf() => _shelf.PruneMissing();
+
+        /// <summary>
+        /// Rebuilds in place and reuses the existing ShelfItem for a path that's still there,
+        /// so an already-resolved icon isn't thrown away and re-extracted on every change.
+        /// </summary>
+        private void RebuildShelf()
+        {
+            var byPath = ShelfItems.ToDictionary(i => i.Path, StringComparer.OrdinalIgnoreCase);
+
+            ShelfItems.Clear();
+            foreach (var entry in _shelf.Items)
+            {
+                if (byPath.TryGetValue(entry.Path, out var existing)) { ShelfItems.Add(existing); continue; }
+
+                var item = new ShelfItem(entry.Path);
+                ShelfItems.Add(item);
+                // Shell thumbnails, so images and documents show a preview rather than a
+                // generic type icon.
+                _icons.Request(entry.Path, 32, img => item.Icon = img);
+            }
+
+            ShelfEmpty = ShelfItems.Count == 0;
+        }
+
         // ---- Commands ----
         public RelayCommand PlayPauseCommand { get; }
         public RelayCommand NextCommand { get; }
@@ -269,6 +312,11 @@ namespace EdgeNotch.Notch
         public RelayCommand StartTimerPresetCommand { get; }
         public RelayCommand ToggleTimerCommand { get; }
         public RelayCommand ResetTimerCommand { get; }
+        public RelayCommand OpenShelfItemCommand { get; }
+        public RelayCommand RevealShelfItemCommand { get; }
+        public RelayCommand RemoveShelfItemCommand { get; }
+        public RelayCommand DeleteShelfItemCommand { get; }
+        public RelayCommand ClearShelfCommand { get; }
 
         public void Dispose()
         {

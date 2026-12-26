@@ -42,13 +42,20 @@
 
                 <TextBlock Style="{StaticResource Section}" Text="Notch modules"/>
                 <CheckBox x:Name="ChkMedia" Content="Media controls"/>
-                <CheckBox x:Name="ChkClock" Content="Clock, date &amp; battery"/>
+                <CheckBox x:Name="ChkClock" Content="Clock &amp; date"/>
                 <CheckBox x:Name="ChkWidgets" Content="Widgets (volume, brightness, timer)"/>
                 <CheckBox x:Name="ChkClipboard" Content="Clipboard history widget"/>
                 <StackPanel Orientation="Horizontal" Margin="22,2,0,0">
                     <TextBlock Text="History size:" VerticalAlignment="Center" Margin="0,0,8,0"/>
                     <TextBox x:Name="TxtClipMax" Width="50" TextChanged="Setting_Changed"/>
                 </StackPanel>
+                <CheckBox x:Name="ChkFileShelf" Content="File shelf (drag files onto the notch)"/>
+                <StackPanel Orientation="Horizontal" Margin="22,2,0,0">
+                    <TextBlock Text="Shelf size:" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <TextBox x:Name="TxtShelfMax" Width="50" TextChanged="Setting_Changed"/>
+                </StackPanel>
+                <TextBlock Margin="22,2,0,0" Foreground="#9AA0A6" TextWrapping="Wrap" FontSize="11"
+                           Text="Click a chip to open it, drag it back out to copy it elsewhere, or use the trash button to send the file to the Recycle Bin without going to find it. The X button only takes it off the shelf."/>
 
                 <TextBlock Style="{StaticResource Section}" Text="Placement"/>
                 <StackPanel Orientation="Horizontal" Margin="0,2">
@@ -68,7 +75,9 @@
                                Width="30" Margin="8,0,0,0" VerticalAlignment="Center"/>
                 </StackPanel>
                 <TextBlock Margin="0,2,0,0" Foreground="#9AA0A6" TextWrapping="Wrap" FontSize="11"
-                           Text="With the top offset at 0 the notch sits flush against the screen edge with square top corners. Under 24px of idle height the clock and battery are hidden, leaving a bare tab that drops down on hover or click."/>
+                           Text="Drag the notch anywhere by its background; bring it near the top edge and it merges into it, square-cornered and flush. Under 24px of idle height the clock is hidden, leaving a bare tab that drops down on hover or click."/>
+                <Button x:Name="BtnResetNotch" Content="Re-centre the notch at the top" Width="210" Height="28"
+                        HorizontalAlignment="Left" Margin="0,6,0,0" Click="ResetNotchPosition_Click"/>
                 <StackPanel Orientation="Horizontal" Margin="0,6">
                     <TextBlock Text="Top offset (px):" Width="110" VerticalAlignment="Center"/>
                     <Slider x:Name="SldTopOffset" Width="200" Minimum="0" Maximum="60"
@@ -106,7 +115,7 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
-                <TextBlock Text="Tray pill (clock, battery, volume) on"
+                <TextBlock Text="Tray pill (clock, volume, network) on"
                            Foreground="#9AA0A6" FontSize="11" Margin="0,4,0,2"/>
                 <ItemsControl x:Name="LstTrayPillMonitors" Margin="22,0,0,4">
                     <ItemsControl.ItemTemplate>

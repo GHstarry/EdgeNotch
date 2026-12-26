@@ -29,18 +29,22 @@ namespace EdgeNotch.Models
 
         // Notch modules
         public bool ModuleMedia { get; set; } = true;
-        public bool ModuleClockBattery { get; set; } = true;
+        public bool ModuleClock { get; set; } = true;
         public bool ModuleWidgets { get; set; } = true;        // volume + brightness + timer + clipboard
         public bool Use24HourClock { get; set; } = false;
         public bool ClipboardHistoryEnabled { get; set; } = true;
         public int ClipboardHistoryMax { get; set; } = 12;
+
+        /// <summary>Drop files on the notch to park them; they're kept in shelf.json.</summary>
+        public bool ModuleFileShelf { get; set; } = true;
+        public int FileShelfMax { get; set; } = 20;
 
         // Notch placement / sizing
         public int NotchMonitorIndex { get; set; } = 0;        // 0 = primary
         public double NotchCollapsedWidth { get; set; } = 200;
 
         /// <summary>
-        /// Height of the idle sliver. Below ~24px the clock and battery are hidden rather than
+        /// Height of the idle sliver. Below ~24px the clock is hidden rather than
         /// clipped, leaving a bare tab hanging off the top edge.
         /// </summary>
         public double NotchCollapsedHeight { get; set; } = 34;
@@ -53,6 +57,20 @@ namespace EdgeNotch.Models
         /// </summary>
         public int NotchTopOffset { get; set; } = 0;
         public NotchExpandTrigger NotchExpandTrigger { get; set; } = NotchExpandTrigger.Hover;
+
+        /// <summary>
+        /// Merged into the top edge of the screen. Drag the notch away from the edge to float
+        /// it; drag it back up and it re-docks. NotchTopOffset only applies while docked.
+        /// </summary>
+        public bool NotchDocked { get; set; } = true;
+
+        /// <summary>
+        /// Where the user dragged the notch to, in screen pixels. The horizontal anchor is the
+        /// island's centre, not its left edge, so it still grows symmetrically when it opens.
+        /// null means "never moved": centre it on the monitor, at the top.
+        /// </summary>
+        public int? NotchCenterX { get; set; }
+        public int? NotchTop { get; set; }
 
         // Dock (floating replacement taskbar). Opt-in: with ShowDock off nothing below has any effect.
         public bool ShowDock { get; set; } = false;
